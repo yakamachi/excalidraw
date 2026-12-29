@@ -464,28 +464,28 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [x] 5.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [x] 5.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [x] 5.3 Type check passes: `npx tsc --noEmit`
-- [x] 5.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [x] 5.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [x] 5.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
+- [x] 5.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>` — 3c2c4bbfb
+- [x] 5.2 Full suite passes: `npx vitest run --exclude '.claude/**'` — 3c2c4bbfb
+- [x] 5.3 Type check passes: `npx tsc --noEmit` — 3c2c4bbfb
+- [x] 5.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data` — 3c2c4bbfb
+- [x] 5.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'` — 3c2c4bbfb
+- [x] 5.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files) — 3c2c4bbfb
 
 ### Phase 6: Move the main function and library
 
 #### Automated
 
-- [ ] 6.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [ ] 6.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [ ] 6.3 Type check passes: `npx tsc --noEmit`
-- [ ] 6.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [ ] 6.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [ ] 6.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
-- [ ] 6.7 The published packages still build, with types: `pnpm build:packages`
-- [ ] 6.8 All 55 reachable rules are still noticed after the split: `node context/changes/refactor-opportunities/check-rules.mjs`
+- [x] 6.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
+- [x] 6.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
+- [x] 6.3 Type check passes: `npx tsc --noEmit`
+- [x] 6.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 6.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
+- [x] 6.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
+- [x] 6.7 The published packages still build, with types: `pnpm build:packages`
+- [x] 6.8 All 55 reachable rules are still noticed after the split: `node context/changes/refactor-opportunities/check-rules.mjs`
 
 #### Manual
 
-- [ ] 6.9 In the running app (`pnpm start`), a drawing with shapes, a label, a linked arrow, a sticky note and an image looks the same after a page reload
-- [ ] 6.10 The same drawing saved to a file and opened again looks the same
-- [ ] 6.11 A library item can be added, and is still there after a reload
+- [x] 6.9 In the running app (`pnpm start`), a drawing with shapes, a label, a linked arrow, a sticky note and an image looks the same after a page reload
+- [x] 6.10 The same drawing saved to a file and opened again looks the same
+- [x] 6.11 A library item can be added, and is still there after a reload
