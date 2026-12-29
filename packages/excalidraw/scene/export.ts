@@ -80,29 +80,17 @@ import {
   copyToClipboard,
 } from "../clipboard";
 
+import { getExportLayout, getPaddedSize, toCanvasSize } from "./exportLayout";
 import { isPngSizeSupported, renderTiledPng, shouldTilePng } from "./tiledPng";
 
 import type { FontResolvers } from "../fonts";
+
+import type { ExportSizeConfig, ExportSizeOptions } from "./exportLayout";
 
 import type { RenderableElementsMap, StaticSceneRenderConfig } from "./types";
 
 import type { AppState, BinaryFiles, NormalizedZoomValue } from "../types";
 
-// Default minimum export size in pixels
-const DEFAULT_SMALLEST_EXPORT_SIZE = 20;
-
-/**
- * Padding is taken from the target size when fitting into one: keep at least
- * `DEFAULT_SMALLEST_EXPORT_SIZE` of each target dimension for the content.
- */
-const clampPadding = (padding: number, targets: readonly number[]) =>
-  Math.max(
-    0,
-    Math.min(
-      padding,
-      ...targets.map((target) => (target - DEFAULT_SMALLEST_EXPORT_SIZE) / 2),
-    ),
-  );
 const DEFAULT_ZOOM_VALUE = 1 as NormalizedZoomValue;
 
 const truncateText = (
@@ -387,142 +375,6 @@ type ExportSceneBaseConfig = {
   frames?: { name?: boolean; outline?: boolean; clip?: boolean };
 };
 
-/**
- * The ways to size the export — only one can be used. The positioning options
- * (`fit`, `position`, `x`, `y`, `origin`) belong to `width`/`height` (or no
- * size option).
- */
-type ExportSizeOptions = {
-  /**
-   * Makes sure the canvas content fits into a frame of width/height no larger
-   * than this value, while maintaining the aspect ratio.
-   *
-   * Final dimensions can get smaller/larger if used in conjunction with
-   * `scale`.
-   *
-   * Can't be combined with `width`/`height`, `widthOrHeight`, or the
-   * positioning options (`fit`, `position`, `x`, `y`, `origin`).
-   */
-  maxWidthOrHeight?: number;
-  /**
-   * Scale the canvas content to be exactly this many pixels wide/tall,
-   * maintaining the aspect ratio.
-   *
-   * Final dimensions can get smaller/larger if used in conjunction with
-   * `scale`.
-   *
-   * Can't be combined with `width`/`height`, `maxWidthOrHeight`, or the
-   * positioning options (`fit`, `position`, `x`, `y`, `origin`).
-   */
-  widthOrHeight?: number;
-  /**
-   * Width of the frame. Supply `x` or `y` if you want to offset the canvas
-   * content.
-   *
-   * If `width` omitted but `height` supplied, `width` is calculated from the
-   * content's aspect ratio when `fit` is `contain` (the default), or is the
-   * content bounding box width when `fit` is `none`.
-   *
-   * Defaults to the content bounding box width when both `width` and `height`
-   * are omitted.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`.
-   */
-  width?: number;
-  /**
-   * Height of the frame.
-   *
-   * If `height` omitted but `width` supplied, `height` is calculated from the
-   * content's aspect ratio when `fit` is `contain` (the default), or is the
-   * content bounding box height when `fit` is `none`.
-   *
-   * Defaults to the content bounding box height when both `width` and `height`
-   * are omitted.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`.
-   */
-  height?: number;
-  // -------------------------------------------------------------------------
-  /**
-   * Left edge of the exported region (`padding` is added around it). By
-   * default the coordinate is relative to the canvas. You can switch to
-   * content coordinates by setting `origin` to `content`.
-   *
-   * Defaults to the `x` position of the content bounding box.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`, and is
-   * ignored with `fit: "contain"`, so setting `x` or `y` makes `fit` default
-   * to `none` (cropping the region).
-   */
-  x?: number;
-  /**
-   * Top edge of the exported region (`padding` is added around it). By
-   * default the coordinate is relative to the canvas. You can switch to
-   * content coordinates by setting `origin` to `content`.
-   *
-   * Defaults to the `y` position of the content bounding box.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`, and is
-   * ignored with `fit: "contain"`, so setting `x` or `y` makes `fit` default
-   * to `none` (cropping the region).
-   */
-  y?: number;
-  /**
-   * Indicates the coordinate system of the `x` and `y` values.
-   *
-   * - `canvas` - `x` and `y` are relative to the canvas [0, 0] position.
-   * - `content` - `x` and `y` are relative to the content bounding box.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`.
-   *
-   * @default "canvas"
-   */
-  origin?: "canvas" | "content";
-  /**
-   * How the content should be scaled into the `width`/`height` frame.
-   *
-   * Behavior aligns with the `object-fit` CSS property.
-   *
-   * - `none`    - no scaling.
-   * - `contain` - scale to fit the frame. Includes `padding`.
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`.
-   *
-   * @default "contain" if `width` or `height` is set (and `x`/`y` aren't),
-   * otherwise "none"
-   */
-  fit?: "none" | "contain";
-  /**
-   * When either `x` or `y` are not specified, indicates how the canvas should
-   * be aligned on the respective axis.
-   *
-   * - `topLeft` - canvas aligned to top left.
-   * - `center`  - canvas is centered on the axis which is not specified
-   *               (or both).
-   *
-   * Can't be combined with `maxWidthOrHeight` or `widthOrHeight`.
-   *
-   * @default "center"
-   */
-  position?: "center" | "topLeft";
-};
-
-type ExportSizeOption<K extends keyof ExportSizeOptions> = Pick<
-  ExportSizeOptions,
-  K
-> & {
-  // remapping over `keyof` (rather than `Exclude<keyof …>`) keeps the
-  // properties' JSDoc in editor hovers & completions
-  [P in keyof ExportSizeOptions as P extends K ? never : P]?: never;
-};
-
-type ExportSizeConfig =
-  | ExportSizeOption<
-      "width" | "height" | "fit" | "position" | "x" | "y" | "origin"
-    >
-  | ExportSizeOption<"maxWidthOrHeight">
-  | ExportSizeOption<"widthOrHeight">;
-
 export type ExportSceneConfig = ExportSceneBaseConfig & ExportSizeConfig;
 
 /**
@@ -587,12 +439,9 @@ const configExportDimension = async ({
   /** measures what the export adds (frame labels) */
   renderEnvironment: RenderEnvironment;
 }) => {
-  // clone (widened, as the size options get normalized below)
-  const cfg: ExportSceneBaseConfig & ExportSizeOptions = Object.assign(
-    {},
-    config,
-  );
-
+  // clone, so that changes made while the fonts load don't affect the export
+  // (widened, as the size options are mutually exclusive in the public type)
+  const cfg: ExportSceneBaseConfig & ExportSizeOptions = { ...config };
   const { exportingFrame } = cfg;
 
   // exports never record resolution failures - a transient one must not mark
@@ -674,59 +523,6 @@ const configExportDimension = async ({
       renderEnvironment,
     });
 
-  if (exportingFrame) {
-    cfg.padding = 0;
-  }
-
-  // treat non-positive dimension constraints as unset (matches the previous
-  // API behavior where `maxWidthOrHeight: 0` was ignored), otherwise they'd
-  // result in degenerate (zero/negative) canvas dimensions
-  if (cfg.maxWidthOrHeight != null && cfg.maxWidthOrHeight <= 0) {
-    cfg.maxWidthOrHeight = undefined;
-  }
-  if (cfg.widthOrHeight != null && cfg.widthOrHeight <= 0) {
-    cfg.widthOrHeight = undefined;
-  }
-
-  // an explicit `x`/`y` region is cropped rather than scaled by default
-  cfg.fit =
-    cfg.fit ??
-    (cfg.x == null &&
-    cfg.y == null &&
-    (cfg.width != null ||
-      cfg.height != null ||
-      cfg.maxWidthOrHeight != null ||
-      cfg.widthOrHeight != null)
-      ? "contain"
-      : "none");
-
-  cfg.padding = cfg.padding ?? DEFAULT_EXPORT_PADDING;
-
-  cfg.origin = cfg.origin ?? "canvas";
-  cfg.position = cfg.position ?? "center";
-
-  if (cfg.maxWidthOrHeight != null && cfg.widthOrHeight != null) {
-    if (!import.meta.env.PROD) {
-      console.warn("`maxWidthOrHeight` is ignored when `widthOrHeight` is set");
-    }
-    cfg.maxWidthOrHeight = undefined;
-  }
-
-  if (
-    (cfg.x != null || cfg.y != null) &&
-    (cfg.fit === "contain" ||
-      cfg.maxWidthOrHeight != null ||
-      cfg.widthOrHeight != null)
-  ) {
-    if (!import.meta.env.PROD) {
-      console.warn(
-        '`x`/`y` are ignored when the content is scaled to fit (`fit: "contain"`, `maxWidthOrHeight`, or `widthOrHeight`)',
-      );
-    }
-    cfg.x = undefined;
-    cfg.y = undefined;
-  }
-
   // ---------------------------------------------------------------------------
 
   // load font faces before continuing, by default leverages browsers' [FontFace API](https://developer.mozilla.org/en-US/docs/Web/API/FontFace)
@@ -736,149 +532,34 @@ const configExportDimension = async ({
     await Fonts.loadElementsFonts(elements, fonts, { recordFailure: false });
   }
 
-  // value used to scale the canvas context. By default, we use this to
-  // make the canvas fit into the frame (e.g. for `cfg.fit` set to `contain`).
-  // If `cfg.scale` is set, we multiply the resulting canvasScale by it to
-  // scale the output further.
-  let exportScale = 1;
-
-  const origCanvasSize =
+  const bounds =
     preview?.bounds ??
     getCanvasSize(
       exportingFrame ? [exportingFrame] : getRootElements(elementsForRender),
     );
 
-  // variables for original content bounding box
-  const [origX, origY, origWidth, origHeight] = origCanvasSize;
-  // variables for target bounding box
-  let [x, y, width, height] = origCanvasSize;
-
-  x = cfg.x ?? x;
-  y = cfg.y ?? y;
-  width = cfg.width ?? width;
-  height = cfg.height ?? height;
-
-  // clamp against the target being fitted into (not the content: a flat
-  // content axis mustn't zero the padding), before deriving from it
-  if (cfg.widthOrHeight != null) {
-    cfg.padding = clampPadding(cfg.padding, [cfg.widthOrHeight]);
-  } else if (cfg.maxWidthOrHeight != null) {
-    cfg.padding = clampPadding(cfg.padding, [cfg.maxWidthOrHeight]);
-  } else if (cfg.fit === "contain") {
-    cfg.padding = clampPadding(
-      cfg.padding,
-      cfg.width != null || cfg.height != null
-        ? [cfg.width, cfg.height].filter((size): size is number => size != null)
-        : [width, height],
-    );
-  }
-
-  // with `contain`, derive a missing `width`/`height` from the content's
-  // aspect ratio (keeping the padding the same on all sides)
-  if (cfg.fit === "contain") {
-    if (cfg.width != null && cfg.height == null && origWidth > 0) {
-      height =
-        ((cfg.width - cfg.padding * 2) * origHeight) / origWidth +
-        cfg.padding * 2;
-    } else if (cfg.height != null && cfg.width == null && origHeight > 0) {
-      width =
-        ((cfg.height - cfg.padding * 2) * origWidth) / origHeight +
-        cfg.padding * 2;
-    }
-  }
-
-  if (cfg.maxWidthOrHeight != null || cfg.widthOrHeight != null) {
-    if (cfg.padding) {
-      if (cfg.maxWidthOrHeight != null) {
-        cfg.maxWidthOrHeight -= cfg.padding * 2;
-      } else if (cfg.widthOrHeight != null) {
-        cfg.widthOrHeight -= cfg.padding * 2;
-      }
-    }
-
-    const max = Math.max(width, height);
-    if (cfg.widthOrHeight != null) {
-      // calculate by how much do we need to scale the canvas to fit into the
-      // target dimension (e.g. target: max 50px, actual: 70x100px => scale: 0.5)
-      exportScale = cfg.widthOrHeight / max;
-    } else if (cfg.maxWidthOrHeight != null) {
-      exportScale = cfg.maxWidthOrHeight < max ? cfg.maxWidthOrHeight / max : 1;
-    }
-
-    width *= exportScale;
-    height *= exportScale;
-  } else if (cfg.fit === "contain") {
-    width -= cfg.padding * 2;
-    height -= cfg.padding * 2;
-
-    // scale the orig canvas to fit in the target region (a content axis of
-    // zero extent, e.g. a horizontal line's height, doesn't constrain it)
-    exportScale = Math.min(
-      origWidth > 0 ? width / origWidth : Infinity,
-      origHeight > 0 ? height / origHeight : Infinity,
-    );
-    if (!Number.isFinite(exportScale)) {
-      exportScale = 1;
-    }
-  }
-
-  x = cfg.x ?? origX;
-  y = cfg.y ?? origY;
-
-  // if we switch to "content" coords, we need to offset cfg-supplied
-  // coords by the x/y of content bounding box
-  if (cfg.origin === "content") {
-    if (cfg.x != null) {
-      x += origX;
-    }
-    if (cfg.y != null) {
-      y += origY;
-    }
-  }
-
-  // Centering the content to the frame.
-  // We divide width/height by canvasScale so that we calculate in the original
-  // aspect ratio dimensions.
-  // Only on the axes not pinned by `x`/`y`, so that a region gets padding on
-  // all sides.
-  if (cfg.position === "center") {
-    if (cfg.x == null) {
-      x -= width / exportScale / 2 - origWidth / 2;
-    }
-    if (cfg.y == null) {
-      y -= height / exportScale / 2 - origHeight / 2;
-    }
-  }
-
-  // rescale padding based on current canvasScale factor so that the resulting
-  // padding is kept the same as supplied by user (with the exception of
-  // `cfg.scale` being set, which also scales the padding)
-  const normalizedPadding = cfg.padding / exportScale;
-
-  // a `scale` function sizes the export by its dimensions at scale 1
-  const scale =
-    typeof cfg.scale === "function"
-      ? cfg.scale(width + cfg.padding * 2, height + cfg.padding * 2)
-      : cfg.scale ?? 1;
-
-  // scale the whole frame by `scale` (on top of whatever canvasScale we
-  // calculated above)
-  exportScale *= scale;
-
-  width *= scale;
-  height *= scale;
-
-  const exportWidth = width + cfg.padding * 2 * scale;
-  const exportHeight = height + cfg.padding * 2 * scale;
+  const {
+    x,
+    y,
+    contentWidth,
+    contentHeight,
+    exportWidth,
+    exportHeight,
+    exportScale,
+    normalizedPadding,
+  } = getExportLayout({
+    bounds,
+    options: exportingFrame ? { ...cfg, padding: 0 } : cfg,
+  });
 
   return {
-    config: cfg,
+    exportingFrame,
     // the restored & non-deleted-filtered elements — use these (not
     // `data.elements`) for all rendering purposes
     elements,
     normalizedPadding,
-    contentWidth: width,
-    contentHeight: height,
+    contentWidth,
+    contentHeight,
     exportWidth,
     exportHeight,
     exportScale,
@@ -905,7 +586,7 @@ const prepareCanvasExport = async (
   const renderEnvironment = getExportRenderEnvironment(config?.environment);
 
   const {
-    config: cfg,
+    exportingFrame,
     elements,
     normalizedPadding,
     contentWidth: width,
@@ -969,7 +650,7 @@ const prepareCanvasExport = async (
     },
     renderConfig: {
       canvasBackgroundColor: backgroundColor,
-      clipToFrame: cfg.exportingFrame ?? null,
+      clipToFrame: exportingFrame ?? null,
       scale: exportScale,
       renderEnvironment,
       imageCache,
@@ -983,12 +664,11 @@ const prepareCanvasExport = async (
     },
   };
 
-  // Round before choosing a render target. Assigning a fractional dimension
-  // to a canvas truncates it (e.g. 28.999999999999996 loses a pixel).
+  // Round before choosing a render target.
   return {
     scene,
-    width: Math.max(1, Math.round(exportWidth)),
-    height: Math.max(1, Math.round(exportHeight)),
+    width: toCanvasSize(exportWidth),
+    height: toCanvasSize(exportHeight),
   };
 };
 
@@ -1086,7 +766,7 @@ const exportToSvg = async ({
   }
 
   const {
-    config: cfg,
+    exportingFrame,
     elements,
     normalizedPadding,
     exportWidth,
@@ -1160,7 +840,6 @@ const exportToSvg = async ({
   // ---------------------------------------------------------------------------
 
   const frameElements = getFrameLikeElements(elements);
-  const { exportingFrame } = cfg;
   if (
     exportingFrame &&
     !frameElements.some((frame) => frame.id === exportingFrame.id)
@@ -1190,7 +869,7 @@ const exportToSvg = async ({
       rect.setAttribute("width", `${frame.width}`);
       rect.setAttribute("height", `${frame.height}`);
 
-      if (!cfg.exportingFrame) {
+      if (!exportingFrame) {
         rect.setAttribute("rx", `${FRAME_STYLE.radius}`);
         rect.setAttribute("ry", `${FRAME_STYLE.radius}`);
       }
@@ -1251,9 +930,9 @@ const exportToSvg = async ({
   // when exporting a frame, clip everything drawn to it (its clip path has
   // square corners), as the export may be larger than the frame
   let elementsRoot: SVGElement = svgRoot;
-  if (cfg.exportingFrame) {
+  if (exportingFrame) {
     elementsRoot = ownerDocument.createElementNS(SVG_NS, "g");
-    elementsRoot.setAttribute("clip-path", `url(#${cfg.exportingFrame.id})`);
+    elementsRoot.setAttribute("clip-path", `url(#${exportingFrame.id})`);
     svgRoot.appendChild(elementsRoot);
   }
 
@@ -1433,9 +1112,8 @@ export const getExportSize = (
   { width, height, padding }: ExportContentSize,
   scale: number,
 ): { width: number; height: number } => ({
-  // same arithmetic as `prepareCanvasExport` so the rounding matches
-  width: Math.max(1, Math.round(width * scale + padding * 2 * scale)),
-  height: Math.max(1, Math.round(height * scale + padding * 2 * scale)),
+  width: toCanvasSize(getPaddedSize(width, padding, scale)),
+  height: toCanvasSize(getPaddedSize(height, padding, scale)),
 });
 
 // The system clipboard can expand a small PNG into one or more full bitmaps.
