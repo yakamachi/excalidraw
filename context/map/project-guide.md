@@ -28,6 +28,7 @@ An arrow end can attach to a shape and follow it. The link is stored on both sid
 
 - `configExportDimension` (`packages/excalidraw/scene/export.ts`) restores elements, loads fonts, resolves theme and background, and computes the size, in about 320 lines.
 - `getExportSize` in the same file repeats the size arithmetic for the dialog, by its own comment.
+- A test already compares the two for simple cases, so the bigger gain is making the size rules testable on their own. See `context/changes/export-flow-analysis/research.md`.
 - Hypothesis to test in research: extract one pure size calculation used by both, with no public API change.
 
 Export is the best fit for the time available, not the largest problem in the repo. Arrows hurt more but sit in a 15-file import cycle; `App.tsx` is too large for this window; frames and embeds have no single clear refactor yet.
