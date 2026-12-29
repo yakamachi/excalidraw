@@ -2,6 +2,7 @@ import { vi } from "vitest";
 
 import * as staticSceneModule from "../../renderer/staticScene";
 import { exportScene } from "../../scene/export";
+import { getExportLayout } from "../../scene/exportLayout";
 import { API } from "../helpers/api";
 
 import type { ExportSceneConfig } from "../../scene/export";
@@ -149,5 +150,48 @@ describe("export layout", () => {
       },
     });
     expect(order).toEqual(["fonts", "layout"]);
+  });
+});
+
+describe("getExportLayout", () => {
+  const bounds = [50, 70, 200, 100] as const;
+
+  it("adds the default padding around the content", () => {
+    expect(getExportLayout({ bounds, options: {} })).toEqual({
+      x: 50,
+      y: 70,
+      contentWidth: 200,
+      contentHeight: 100,
+      exportWidth: 220,
+      exportHeight: 120,
+      exportScale: 1,
+      normalizedPadding: 10,
+    });
+  });
+
+  it("keeps the padding constant in the output when scaling to fit", () => {
+    const layout = getExportLayout({
+      bounds,
+      options: { maxWidthOrHeight: 120, padding: 10 },
+    });
+    expect(layout.exportScale).toBe(0.5);
+    expect([layout.exportWidth, layout.exportHeight]).toEqual([120, 70]);
+    // 20 scene units at half scale are 10px
+    expect(layout.normalizedPadding).toBe(20);
+  });
+
+  it("keeps the scale at 1 when content without a size can't be fitted", () => {
+    const layout = getExportLayout({
+      bounds: [50, 70, 0, 0],
+      options: { width: 100, height: 100 },
+    });
+    expect(layout.exportScale).toBe(1);
+    expect([layout.exportWidth, layout.exportHeight]).toEqual([100, 100]);
+  });
+
+  it("doesn't modify the options", () => {
+    const options = Object.freeze({ widthOrHeight: 300, padding: 10 });
+    expect(() => getExportLayout({ bounds, options })).not.toThrow();
+    expect(options).toEqual({ widthOrHeight: 300, padding: 10 });
   });
 });
