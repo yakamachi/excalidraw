@@ -208,7 +208,7 @@ The 25 rules of this phase:
 
 - The first pull request in the fork is reviewed, or the owner says to continue without it
 
-**Base commit**: The last commit of this phase is `<base>` in all later phases. Write it down here when the phase lands.
+**Base commit**: `<base>` in all later phases is `aee917401`, the last commit of this phase.
 
 **Implementation Note**: After the automated checks pass, pause for the owner to confirm the manual checks before the next phase.
 
@@ -428,26 +428,26 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [x] 2.1 All 55 reachable rules are noticed when broken: `node context/changes/refactor-opportunities/check-rules.mjs`
-- [x] 2.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [x] 2.3 Type check passes: `npx tsc --noEmit`
-- [x] 2.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [x] 2.5 No product code changed since the plan started: `git diff --stat 7eeae59ae -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` list only the new test file
+- [x] 2.1 All 55 reachable rules are noticed when broken: `node context/changes/refactor-opportunities/check-rules.mjs` — aee917401
+- [x] 2.2 Full suite passes: `npx vitest run --exclude '.claude/**'` — aee917401
+- [x] 2.3 Type check passes: `npx tsc --noEmit` — aee917401
+- [x] 2.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data` — aee917401
+- [x] 2.5 No product code changed since the plan started: `git diff --stat 7eeae59ae -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` list only the new test file — aee917401
 
 #### Manual
 
-- [x] 2.6 The first pull request in the fork is reviewed, or the owner says to continue without it
+- [x] 2.6 The first pull request in the fork is reviewed, or the owner says to continue without it — aee917401
 
 ### Phase 3: Move app settings and version bump
 
 #### Automated
 
-- [ ] 3.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [ ] 3.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [ ] 3.3 Type check passes: `npx tsc --noEmit`
-- [ ] 3.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [ ] 3.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [ ] 3.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
+- [x] 3.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
+- [x] 3.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
+- [x] 3.3 Type check passes: `npx tsc --noEmit`
+- [x] 3.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 3.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
+- [x] 3.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
 
 ### Phase 4: Move labels, frames and sticky notes
 
