@@ -1,7 +1,7 @@
 ---
 change_id: refactor-opportunities
 title: Rank the refactors the export flow analysis points to
-status: preparing
+status: planned
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null

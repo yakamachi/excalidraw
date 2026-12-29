@@ -40,7 +40,7 @@ Which of the recorded problems are worth fixing, in what target shape and in wha
 
 **Why it looks like this.** The sizing options and the function's present form arrived together in #12347 (2026-10-18), an API rewrite. #13089 (2026-12-17) added the preview shortcut on top. Verdict: **accidental complexity**; no comment or PR text found defends keeping the arithmetic inside. One part is **deliberate**: #12852 gave the dialog a cheap size path so it would not re-measure on each scale change. That must stay cheap.
 
-**Feasibility.** The arithmetic needs only the size options, the content bounds and padding. One ordering rule matters: bounds are measured at `:747`, after fonts load at `:736`. The new function must take bounds as input and be called after that point.
+**Feasibility.** The arithmetic needs only the size options, the content bounds and padding. Today bounds are measured at `:747`, after fonts load at `:736`. The new function should take bounds as input and keep that order.
 
 ### B. `ImageExportModal` (D6)
 
@@ -64,9 +64,9 @@ A temporary test, since removed, exported a 200×100 rectangle at (50, 70) with 
 
 | Options | Canvas | Note |
 | --- | --- | --- |
-| none | 220×120 | |
+| none | 220×120 |  |
 | `widthOrHeight: 300` | 300×160 | as documented |
-| `widthOrHeight: 300, scale: 2` | 600×320 | |
+| `widthOrHeight: 300, scale: 2` | 600×320 |  |
 | both limits, 300 and max 100 | 300×160 | `widthOrHeight` wins |
 | `maxWidthOrHeight: 0` | 220×120 | ignored |
 | `widthOrHeight: -5` | 220×120 | ignored |
@@ -83,7 +83,7 @@ A temporary test, since removed, exported a 200×100 rectangle at (50, 70) with 
 - **Blast radius:** `scene/export.ts`, one new file, tests. No public API change.
 - **Path:** (1) tests recording today's behaviour, (2) move the arithmetic unchanged, (3) replace the overwritten config with named values, (4) share the final rounding with `getExportSize`. Each step can be reverted alone.
 - **Prerequisite:** tests for `widthOrHeight`, `origin: "content"`, ignored non-positive limits and both limits at once.
-- **Risk:** calling it before fonts load would change text exports.
+- **Risk:** low. Keep the call after fonts load to preserve today's order. Correction 2026-12-29: an earlier version said calling it sooner would change text exports. That is not shown: `packages/element/src/bounds.ts` contains no text measuring.
 
 ### 2. B: move preview drawing out of the dialog
 

@@ -28,7 +28,7 @@ This is a package-level simplification of the import graph. The capability graph
 
 ## Terrain
 
-| Capability | Criticality | Change share | Fix share | Commits Q1→Q4 | Open issues* | Where |
+| Capability | Criticality | Change share | Fix share | Commits Q1→Q4 | Open issues\* | Where |
 | --- | --- | --- | --- | --- | --- | --- |
 | Shape editing | high: core value, user data | 23.4% | 42% | 27→17→54→60 | 86 | `element/src`, `excalidraw/actions` |
 | Editor UI | medium | 14.5% | 34% | 21→7→39→27 | 72 | `excalidraw/components` |
@@ -44,7 +44,7 @@ This is a package-level simplification of the import graph. The capability graph
 | Library | medium | 0.7% | 46% | 3→1→5→4 | 12 | `data/library.ts` |
 | Undo history | high: user data | 0.6% | 31% | 6→2→4→4 | 5 | `packages/history` |
 
-*Matched by title keywords, with overlaps.
+\*Matched by title keywords, with overlaps.
 
 The remaining changes are shared foundations 6.9%, platform 3.2%, docs 2.3% and the app shell 1.9%. One file was unmapped.
 

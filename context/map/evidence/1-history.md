@@ -1,6 +1,7 @@
 # Evidence: history
 
 ## Scan contract
+
 - repo_root: .
 - window: 12 months ago..HEAD (effective 2026-01-02..2026-12-27)
 - head: 65d0ecd90
@@ -62,7 +63,6 @@ DELETED = moved or removed since.
 - library: tests/library.test.tsx 4, components/PublishLibrary.tsx 3, hooks/useLibraryItemSvg.ts 2, components/LibraryMenuItems.tsx 2, components/LibraryMenu.tsx 2, actions/actionAddToLibrary.ts 1
 - unmapped: .env.test 1
 
-
 ## Co-change between capabilities
 
 - editor-core + shape-editing 80 conf 0.57
@@ -94,10 +94,11 @@ DELETED = moved or removed since.
 - arrows-connectors + text-fonts 12 conf 0.24
 - embeds-links-frames + shape-editing 12 conf 0.50
 
-
 ## Mechanical signals
+
 - `locales/en.json` (47 changes) and `CHANGELOG.md` (35) follow feature work by workflow.
 - Shared-foundations co-change is mostly `en.json` and `constants.ts`.
 
 ## Unknowns
+
 - Pairs that should change together but do not are not detectable here.

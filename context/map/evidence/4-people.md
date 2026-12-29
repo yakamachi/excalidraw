@@ -22,9 +22,10 @@
 - undo-history: David Luzar 8 (50%), Márk Tolmács 3 (19%), Attila Tóth 1 (6%), Mathias Krafft 1 (6%)
 - library: David Luzar 10 (77%), zsviczian 2 (15%), Augusto Xavier 1 (8%)
 
-
 ## Concentration
+
 Above the 65% baseline: text-fonts 80%, embeds-links-frames 79%, library 77%. Below it: arrows-connectors, shared evenly by two people at 42% each.
 
 ## Unknowns
+
 Current team membership and formal ownership.
