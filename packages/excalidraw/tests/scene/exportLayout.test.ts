@@ -243,6 +243,27 @@ describe("getExportLayout", () => {
     },
   );
 
+  it.each([
+    { name: "horizontal line", size: [10, 0], options: { height: 100 } },
+    { name: "vertical line", size: [0, 10], options: { width: 100 } },
+    { name: "empty scene", size: [0, 0], options: { height: 100 } },
+    { name: "empty scene", size: [0, 0], options: { width: 100 } },
+  ])(
+    "sizes the other side by the content and padding when there's no aspect ratio: $name, $options",
+    ({ size: [width, height], options }) => {
+      const layout = getExportLayout({
+        bounds: [50, 70, width, height],
+        options,
+      });
+      expect(layout.exportScale).toBe(1);
+      expect([layout.exportWidth, layout.exportHeight]).toEqual([
+        options.width ?? width + 20,
+        options.height ?? height + 20,
+      ]);
+      expect(layout.normalizedPadding).toBe(10);
+    },
+  );
+
   it("centers content which is scaled into a frame of another aspect ratio", () => {
     const layout = getExportLayout({
       bounds,

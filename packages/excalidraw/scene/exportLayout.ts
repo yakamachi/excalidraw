@@ -268,15 +268,21 @@ export const getExportLayout = ({
   }
 
   // with `contain`, derive a missing `width`/`height` from the content's
-  // aspect ratio (keeping the padding the same on all sides)
+  // aspect ratio (keeping the padding the same on all sides). Content of zero
+  // extent on the supplied axis (a straight line, an empty scene) has no ratio
+  // to scale by, so the other side keeps the content's size.
   if (cfg.fit === "contain") {
-    if (cfg.width != null && cfg.height == null && contentWidth > 0) {
+    if (cfg.width != null && cfg.height == null) {
       frameHeight =
-        ((cfg.width - padding * 2) * contentHeight) / contentWidth +
+        (contentWidth > 0
+          ? ((cfg.width - padding * 2) * contentHeight) / contentWidth
+          : contentHeight) +
         padding * 2;
-    } else if (cfg.height != null && cfg.width == null && contentHeight > 0) {
+    } else if (cfg.height != null && cfg.width == null) {
       frameWidth =
-        ((cfg.height - padding * 2) * contentWidth) / contentHeight +
+        (contentHeight > 0
+          ? ((cfg.height - padding * 2) * contentWidth) / contentHeight
+          : contentWidth) +
         padding * 2;
     }
   }
