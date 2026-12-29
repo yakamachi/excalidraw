@@ -60,7 +60,7 @@ Other callers of `exportScene`: library publishing and thumbnails, chart paste, 
 
 ### D1. One function, several jobs (evidence)
 
-`configExportDimension` (`export.ts:578-895` (report: 578-896)) registers and loads fonts, restores elements and app state, resolves theme and background, prepares frames, and computes size and position. The arithmetic from about `:680` to `:872` depends only on the config, the content bounds and an optional `scale` callback, except for font loading at `:732-737` and two development warnings. It is async only because of the fonts, so size rules can only be tested through a full export.
+`configExportDimension` (`export.ts:578-895`) registers and loads fonts, restores elements and app state, resolves theme and background, prepares frames, and computes size and position. The arithmetic from about `:680` to `:872` depends only on the config, the content bounds and an optional `scale` callback, except for font loading at `:732-737` and two development warnings. It is async only because of the fonts, so size rules can only be tested through a full export.
 
 ### D2. Config mutated while it is read (evidence)
 
@@ -114,6 +114,10 @@ The preview-versus-export size check uses whole-number sizes. Fractional content
 - #12347 (2026-10-18) replaced the older export functions with `exportScene`. Its description says the API "may slightly break in the coming days/weeks yet".
 - #12852 (2026-12-04) added `getExportSize` so the dialog could measure once and only multiply when the scale changes. The separate cheap path was deliberate. **Inference:** the repeated formula was a convenience, not a goal.
 - #13089 (2026-12-17) added tiling and the preview hand-off in D4.
+
+## Verification of claims
+
+The structural claims were checked with ast-grep; results are in `context/changes/refactor-opportunities/research.md`, section "Verification of claims (ast-grep)".
 
 ## Open Questions
 
