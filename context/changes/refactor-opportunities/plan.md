@@ -191,11 +191,11 @@ Phase 1 tests the public entry point, so the same tests stay valid after the mov
 
 #### Automated
 
-- [ ] 2.1 Export tests pass
-- [ ] 2.2 Full suite passes
-- [ ] 2.3 Type check passes
-- [ ] 2.4 Lint passes
-- [ ] 2.5 Existing tests are unedited
+- [x] 2.1 Export tests pass — 17a51b18f
+- [x] 2.2 Full suite passes — 17a51b18f
+- [x] 2.3 Type check passes — 17a51b18f
+- [x] 2.4 Lint passes — 17a51b18f
+- [x] 2.5 Existing tests are unedited — 17a51b18f
 
 ### Phase 3: Clean up and remove the duplicate
 
