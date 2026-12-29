@@ -415,14 +415,14 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [ ] 1.1 Every broken rule of this phase is noticed: `node context/changes/refactor-opportunities/check-rules.mjs 1`
-- [ ] 1.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [ ] 1.3 Type check passes: `npx tsc --noEmit`
-- [ ] 1.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 1.1 Every broken rule of this phase is noticed: `node context/changes/refactor-opportunities/check-rules.mjs 1`
+- [x] 1.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
+- [x] 1.3 Type check passes: `npx tsc --noEmit`
+- [x] 1.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
 
 #### Manual
 
-- [ ] 1.5 The rule names in the test file make sense to someone who does not know the code
+- [x] 1.5 The rule names in the test file make sense to someone who does not know the code
 
 ### Phase 2: Tests for arrows, labels, frames, settings and library
 

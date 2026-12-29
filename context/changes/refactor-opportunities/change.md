@@ -1,7 +1,7 @@
 ---
 change_id: refactor-opportunities
 title: Rank the refactoring options for opening a saved drawing
-status: plan_reviewed
+status: implementing
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
