@@ -6,7 +6,7 @@
 - **Scope**: Full plan, plus the later bug fix a7be77481
 - **Reviewed phases**: 1, 2, 3
 - **Date**: 2026-12-29
-- **Verdict**: NEEDS ATTENTION
+- **Verdict**: NEEDS ATTENTION when reviewed; all findings since triaged by the owner
 - **Findings**: 0 critical, 4 warnings, 4 observations
 - **Reviewers**: two separate review agents that did not read the earlier phase reviews. The author's agent reran the plan's checks, reproduced F1 and compiled this report.
 
@@ -28,6 +28,10 @@
 - **Plan checks rerun:** 188 files, 3,384 tests passed, 47 skipped, 1 todo. Type check, lint and formatting clean. Existing export tests unedited.
 - **Not checked:** real browsers and actual PNG/JPEG encoding were not part of this review.
 
+## After triage
+
+All 3,394 active tests pass, with type check, lint and formatting clean. Seven deliberate breaks of the newly tested rules were all caught. The fixes had no second independent review.
+
 ## Findings
 
 ### F1: Content without height or width can get a broken size
@@ -42,7 +46,7 @@
   - Tradeoff: Another output change outside the original plan, so it needs its own commit.
   - Confidence: HIGH: reproduced by a reviewer and again by the author's agent.
   - Blind spot: An empty scene whose padding is clamped to 0 still becomes 1×1.
-- **Decision**: PENDING
+- **Decision**: FIXED in 275508e1e
 
 ### F2: Nothing tests that a frame export drops its padding
 
@@ -52,7 +56,7 @@
 - **Location**: packages/excalidraw/scene/export.ts:557
 - **Detail**: The plan states this rule. The code is right, but removing the rule broke no export test.
 - **Fix**: Export a 100×100 frame with default padding and with `padding: 50`; expect 100×100 both times.
-- **Decision**: PENDING
+- **Decision**: FIXED in 39a0718a4
 
 ### F3: Three calculation rules have no test
 
@@ -62,7 +66,7 @@
 - **Location**: packages/excalidraw/scene/exportLayout.ts:193, 318-324; packages/excalidraw/scene/export.ts:533-558
 - **Detail**: Deliberate breaks passed all export tests for: centring scaled content, passing only `y`, and measuring the content after fonts load. The code is right today.
 - **Fix**: Add one test for each. The centring test should also check the returned sizes at `scale: 2`.
-- **Decision**: PENDING
+- **Decision**: FIXED in 39a0718a4
 
 ### F4: The manual checks have too little evidence
 
@@ -72,7 +76,7 @@
 - **Location**: plan.md, Progress 3.6 and 3.7
 - **Detail**: Both rows are ticked without saying who checked what. The owner checked PNG files at 1×, 2× and 3×. The agent ran automated exports with text, a frame and SVG in Chromium 153 and Firefox 155. Both ran before a7be77481.
 - **Fix**: Record this under the rows.
-- **Decision**: PENDING
+- **Decision**: FIXED in the plan addendum
 
 ### F5: The bug fix is missing from the plan
 
@@ -82,7 +86,7 @@
 - **Location**: plan.md, "What We're NOT Doing"; change.md
 - **Detail**: The plan rules out changing any output, and a7be77481 changes it for empty scenes, SVG included. `change.md` still says "Exploration only".
 - **Fix**: Add an addendum to the plan, update `change.md`, and add an SVG test for the empty scene.
-- **Decision**: PENDING
+- **Decision**: FIXED in the plan addendum, `change.md` and 39a0718a4
 
 ### F6: Two comments need correcting
 
@@ -92,7 +96,7 @@
 - **Location**: packages/excalidraw/scene/export.ts:378-382; packages/excalidraw/scene/exportLayout.ts:32
 - **Detail**: "The ways to size the export" now describes the whole export config instead of the size options. The `widthOrHeight` comment promises an exact size, which an empty scene does not get.
 - **Fix**: Move the first comment to `ExportSizeConfig`; add one sentence to the second.
-- **Decision**: PENDING
+- **Decision**: FIXED in 39a0718a4
 
 ### F7: Invalid numbers are not refused
 
@@ -106,7 +110,7 @@
   - Tradeoff: The weakness stays.
   - Confidence: MEDIUM: how often library users hit it is unknown.
   - Blind spot: Library users outside this repository.
-- **Decision**: PENDING
+- **Decision**: ACCEPTED: left for a separate change
 
 ### F8: Warnings about ignored options appear later
 
@@ -116,4 +120,4 @@
 - **Location**: packages/excalidraw/scene/exportLayout.ts:199, 206
 - **Detail**: They now appear after fonts load, so not at all if font loading fails. Output is unaffected.
 - **Fix**: None; mention it in the plan addendum.
-- **Decision**: PENDING
+- **Decision**: ACCEPTED: noted in the plan addendum

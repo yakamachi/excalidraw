@@ -175,6 +175,22 @@ Phase 1 tests the public entry point, so the same tests stay valid after the mov
 - Research and ranking: `context/changes/refactor-opportunities/research.md`
 - Export flow: `context/changes/export-flow-analysis/research.md`
 
+## Addendum: changes made after the plan
+
+The plan rules out changing any output. Two bugs older than the refactor were fixed anyway, each in its own commit:
+
+- **a7be77481:** an empty scene exported with `widthOrHeight` came out at 0×0. PNG, JPEG and SVG are affected.
+- **275508e1e:** with only `width` or `height`, content of zero size on that axis got a broken size, such as a scale of -1. Compared with the previous calculation on 1,000,000 random inputs, only such cases changed.
+
+One side effect of phase 2: warnings about ignored size options now appear after fonts load, so they do not appear if font loading fails. The exported output is the same.
+
+### Evidence for the manual checks
+
+Both checks ran before a7be77481 and were not repeated after it.
+
+- **3.6:** the owner looked at saved PNG files at 1×, 2× and 3×. An agent ran automated exports with text, a frame and SVG in Chromium 153 and Firefox 155.
+- **3.7:** covered by the same exports.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
