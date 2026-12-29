@@ -183,9 +183,9 @@ Phase 1 tests the public entry point, so the same tests stay valid after the mov
 
 #### Automated
 
-- [ ] 1.1 New tests pass on unchanged source
-- [ ] 1.2 No source file changed
-- [ ] 1.3 Type check passes
+- [x] 1.1 New tests pass on unchanged source — f2a9f5e60
+- [x] 1.2 No source file changed — f2a9f5e60
+- [x] 1.3 Type check passes — f2a9f5e60
 
 ### Phase 2: Move the calculation
 
