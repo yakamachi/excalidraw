@@ -40,7 +40,8 @@
 - **Fix**: Copy restored before the commit, with a comment saying why.
 - **Decision**: FIXED in 988dbe962
 
-## Still open
+## Manual checks
 
-- Manual rows 3.6 and 3.7.
-- F1 from the Phase 2 review: `widthOrHeight` on an empty scene gives a 0×0 canvas.
+- The owner exported a drawing with two shapes and an arrow at 1×, 2× and 3×, and approved the result. File sizes: 752×467, 1504×934 and 2256×1401.
+- An automated run against the local app covered what that drawing did not: text, a frame and SVG, in Chromium 153 and Firefox 155. In both, the size in the dialog equalled the PNG size for the whole drawing and for a single frame, at 1× and 2×. The agent looked at the 1× PNGs and the SVGs.
+- Both ran before the empty-scene fix (a7be77481), which only affects content without a size.

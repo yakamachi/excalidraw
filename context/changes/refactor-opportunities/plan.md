@@ -209,5 +209,5 @@ Phase 1 tests the public entry point, so the same tests stay valid after the mov
 
 #### Manual
 
-- [ ] 3.6 PNG and SVG exports look right in Chrome and Firefox
-- [ ] 3.7 The dialog's size equals the saved PNG's size
+- [x] 3.6 PNG and SVG exports look right in Chrome and Firefox — 988dbe962
+- [x] 3.7 The dialog's size equals the saved PNG's size — 988dbe962

@@ -37,7 +37,7 @@
 - **Location**: packages/excalidraw/scene/exportLayout.ts, the `widthOrHeight` scale
 - **Detail**: The scale is the target divided by the longest side. With an empty scene that is a division by zero, so the size becomes NaN and the canvas 0×0. The same arithmetic was in `export.ts` before the move. `maxWidthOrHeight` is not affected.
 - **Fix**: Keep the scale at 1 when it is not finite, as the `contain` branch already does. Do it in its own commit with a test, after Phase 3, because it changes behaviour.
-- **Decision**: PENDING
+- **Decision**: FIXED in a7be77481, after Phase 3, with tests that failed before the fix
 
 ### F2: Option warnings now appear after fonts load
 
