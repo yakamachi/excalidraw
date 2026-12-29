@@ -30,7 +30,8 @@ export type ExportSizeOptions = {
   maxWidthOrHeight?: number;
   /**
    * Scale the canvas content to be exactly this many pixels wide/tall,
-   * maintaining the aspect ratio.
+   * maintaining the aspect ratio. An empty scene has nothing to scale and gets
+   * only its padding.
    *
    * Final dimensions can get smaller/larger if used in conjunction with
    * `scale`.
@@ -140,6 +141,11 @@ type ExportSizeOption<K extends keyof ExportSizeOptions> = Pick<
   [P in keyof ExportSizeOptions as P extends K ? never : P]?: never;
 };
 
+/**
+ * The ways to size the export — only one can be used. The positioning options
+ * (`fit`, `position`, `x`, `y`, `origin`) belong to `width`/`height` (or no
+ * size option).
+ */
 export type ExportSizeConfig =
   | ExportSizeOption<
       "width" | "height" | "fit" | "position" | "x" | "y" | "origin"

@@ -81,7 +81,9 @@ describe("export layout", () => {
     { widthOrHeight: 0 },
     { widthOrHeight: -5 },
   ])("ignores a non-positive limit: %o", async (config) => {
-    expect(await exportCanvas(config)).toEqual(await exportCanvas({}));
+    const result = await exportCanvas(config);
+    expect(result.size).toEqual([220, 120]);
+    expect(result).toEqual(await exportCanvas({}));
   });
 
   it("fits the content and its padding into the content's own size with a bare `fit: contain`", async () => {
@@ -151,6 +153,49 @@ describe("export layout", () => {
     });
     expect(order).toEqual(["fonts", "layout"]);
   });
+
+  describe("exporting a frame", () => {
+    const createFrame = () =>
+      API.createElement({
+        type: "frame",
+        x: 50,
+        y: 70,
+        width: 100,
+        height: 100,
+      });
+
+    it.each([{}, { padding: 50 }])(
+      "never adds padding: %o",
+      async (options) => {
+        const frame = createFrame();
+        const canvas = await exportScene({
+          type: "canvas",
+          data: { elements: [frame] },
+          config: { exportingFrame: frame, ...options },
+        });
+        expect([canvas.width, canvas.height]).toEqual([100, 100]);
+      },
+    );
+
+    it("measures it after the fonts have loaded", async () => {
+      const frame = createFrame();
+      const canvas = await exportScene({
+        type: "canvas",
+        data: { elements: [frame] },
+        config: {
+          exportingFrame: frame,
+          environment: {
+            loadFonts: async () => {
+              // stands in for any size which only settles once fonts load
+              // (the new version drops the frame's cached bounds)
+              Object.assign(frame, { width: 200, version: frame.version + 1 });
+            },
+          },
+        },
+      });
+      expect([canvas.width, canvas.height]).toEqual([200, 100]);
+    });
+  });
 });
 
 describe("getExportLayout", () => {
@@ -198,13 +243,50 @@ describe("getExportLayout", () => {
     },
   );
 
-  it("exports an empty scene with `widthOrHeight` to a usable canvas", async () => {
+  it("centers content which is scaled into a frame of another aspect ratio", () => {
+    const layout = getExportLayout({
+      bounds,
+      options: { width: 400, height: 400, fit: "contain", scale: 2 },
+    });
+    // the width is the tighter axis: (400 - 2 * 10) / 200
+    expect(layout.exportScale).toBeCloseTo(1.9 * 2);
+    expect(layout.x).toBeCloseTo(50);
+    // half of the free height, in scene units: (380 / 1.9 - 100) / 2
+    expect(layout.y).toBeCloseTo(70 - 50);
+    expect([layout.contentWidth, layout.contentHeight]).toEqual([760, 760]);
+    expect([layout.exportWidth, layout.exportHeight]).toEqual([800, 800]);
+    expect(layout.normalizedPadding).toBeCloseTo(10 / 1.9);
+  });
+
+  it.each([{ x: 60 }, { y: 90 }])(
+    "crops instead of scaling when only one coordinate is given: %o",
+    (coordinate) => {
+      const layout = getExportLayout({
+        bounds,
+        options: { width: 100, ...coordinate },
+      });
+      expect(layout.exportScale).toBe(1);
+      expect(layout).toMatchObject(coordinate);
+      expect([layout.exportWidth, layout.exportHeight]).toEqual([120, 120]);
+    },
+  );
+
+  it("exports an empty scene with `widthOrHeight` to a usable size", async () => {
+    const data = { elements: [] };
     const canvas = await exportScene({
       type: "canvas",
-      data: { elements: [] },
+      data,
       config: { widthOrHeight: 300 },
     });
     expect([canvas.width, canvas.height]).toEqual([20, 20]);
+
+    const svg = await exportScene({
+      type: "svg",
+      data,
+      config: { widthOrHeight: 300, skipInliningFonts: true },
+    });
+    expect(svg.getAttribute("width")).toBe("20");
+    expect(svg.getAttribute("height")).toBe("20");
   });
 
   it("doesn't modify the options", () => {

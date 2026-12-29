@@ -375,11 +375,6 @@ type ExportSceneBaseConfig = {
   frames?: { name?: boolean; outline?: boolean; clip?: boolean };
 };
 
-/**
- * The ways to size the export — only one can be used. The positioning options
- * (`fit`, `position`, `x`, `y`, `origin`) belong to `width`/`height` (or no
- * size option).
- */
 export type ExportSceneConfig = ExportSceneBaseConfig & ExportSizeConfig;
 
 /**
