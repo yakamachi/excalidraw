@@ -442,23 +442,23 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [x] 3.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [x] 3.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [x] 3.3 Type check passes: `npx tsc --noEmit`
-- [x] 3.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [x] 3.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [x] 3.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
+- [x] 3.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>` — d9abac4ab
+- [x] 3.2 Full suite passes: `npx vitest run --exclude '.claude/**'` — d9abac4ab
+- [x] 3.3 Type check passes: `npx tsc --noEmit` — d9abac4ab
+- [x] 3.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data` — d9abac4ab
+- [x] 3.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'` — d9abac4ab
+- [x] 3.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files) — d9abac4ab
 
 ### Phase 4: Move labels, frames and sticky notes
 
 #### Automated
 
-- [ ] 4.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [ ] 4.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [ ] 4.3 Type check passes: `npx tsc --noEmit`
-- [ ] 4.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [ ] 4.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [ ] 4.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
+- [x] 4.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
+- [x] 4.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
+- [x] 4.3 Type check passes: `npx tsc --noEmit`
+- [x] 4.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 4.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
+- [x] 4.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
 
 ### Phase 5: Move single-element repair and arrow links
 
