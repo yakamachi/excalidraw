@@ -147,6 +147,11 @@ export type ExportSizeConfig =
   | ExportSizeOption<"maxWidthOrHeight">
   | ExportSizeOption<"widthOrHeight">;
 
+export type ExportLayoutOptions = ExportSizeOptions & {
+  padding?: number;
+  scale?: number | ((width: number, height: number) => number);
+};
+
 /** x, y, width and height of the content, in scene units. */
 type ContentBounds = readonly [
   x: number,
@@ -154,6 +159,72 @@ type ContentBounds = readonly [
   width: number,
   height: number,
 ];
+
+/** Output size of one axis at `scale`, with the padding on both sides. */
+export const getPaddedSize = (size: number, padding: number, scale: number) =>
+  size * scale + padding * 2 * scale;
+
+/**
+ * Rounds a canvas dimension. Assigning a fractional one to a canvas truncates
+ * it (e.g. 28.999999999999996 loses a pixel), and an empty one can't be encoded.
+ */
+export const toCanvasSize = (size: number) => Math.max(1, Math.round(size));
+
+/**
+ * Non-positive limits are treated as unset (matches the previous API behavior
+ * where `maxWidthOrHeight: 0` was ignored), otherwise they'd result in
+ * degenerate (zero/negative) canvas dimensions.
+ */
+const getLimit = (limit: number | undefined) =>
+  limit != null && limit <= 0 ? undefined : limit;
+
+/** Fills in the defaults and drops the options which others override. */
+const normalizeOptions = (options: ExportLayoutOptions) => {
+  const { width, height } = options;
+  let { x, y } = options;
+
+  const exactLimit = getLimit(options.widthOrHeight);
+  let maxLimit = getLimit(options.maxWidthOrHeight);
+  const hasLimit = exactLimit != null || maxLimit != null;
+
+  // an explicit `x`/`y` region is cropped rather than scaled by default
+  const fit =
+    options.fit ??
+    (x == null && y == null && (width != null || height != null || hasLimit)
+      ? "contain"
+      : "none");
+
+  if (maxLimit != null && exactLimit != null) {
+    if (!import.meta.env.PROD) {
+      console.warn("`maxWidthOrHeight` is ignored when `widthOrHeight` is set");
+    }
+    maxLimit = undefined;
+  }
+
+  if ((x != null || y != null) && (fit === "contain" || hasLimit)) {
+    if (!import.meta.env.PROD) {
+      console.warn(
+        '`x`/`y` are ignored when the content is scaled to fit (`fit: "contain"`, `maxWidthOrHeight`, or `widthOrHeight`)',
+      );
+    }
+    x = undefined;
+    y = undefined;
+  }
+
+  return {
+    width,
+    height,
+    x,
+    y,
+    fit,
+    exactLimit,
+    maxLimit,
+    padding: options.padding ?? DEFAULT_EXPORT_PADDING,
+    origin: options.origin ?? "canvas",
+    position: options.position ?? "center",
+    scale: options.scale ?? 1,
+  };
+};
 
 /**
  * Computes the region an export covers and its output size. Pure arithmetic:
@@ -164,200 +235,116 @@ export const getExportLayout = ({
   options,
 }: {
   bounds: ContentBounds;
-  options: ExportSizeOptions & {
-    padding?: number;
-    scale?: number | ((width: number, height: number) => number);
-  };
+  options: ExportLayoutOptions;
 }) => {
-  // clone, as the options get normalized below
-  const cfg = { ...options };
+  const [contentX, contentY, contentWidth, contentHeight] = bounds;
+  const { exactLimit, maxLimit, ...cfg } = normalizeOptions(options);
+  const limit = exactLimit ?? maxLimit;
 
-  // treat non-positive dimension constraints as unset (matches the previous
-  // API behavior where `maxWidthOrHeight: 0` was ignored), otherwise they'd
-  // result in degenerate (zero/negative) canvas dimensions
-  if (cfg.maxWidthOrHeight != null && cfg.maxWidthOrHeight <= 0) {
-    cfg.maxWidthOrHeight = undefined;
-  }
-  if (cfg.widthOrHeight != null && cfg.widthOrHeight <= 0) {
-    cfg.widthOrHeight = undefined;
-  }
+  // 1. the frame the content goes into
+  // ---------------------------------------------------------------------------
 
-  // an explicit `x`/`y` region is cropped rather than scaled by default
-  cfg.fit =
-    cfg.fit ??
-    (cfg.x == null &&
-    cfg.y == null &&
-    (cfg.width != null ||
-      cfg.height != null ||
-      cfg.maxWidthOrHeight != null ||
-      cfg.widthOrHeight != null)
-      ? "contain"
-      : "none");
-
-  cfg.padding = cfg.padding ?? DEFAULT_EXPORT_PADDING;
-
-  cfg.origin = cfg.origin ?? "canvas";
-  cfg.position = cfg.position ?? "center";
-
-  if (cfg.maxWidthOrHeight != null && cfg.widthOrHeight != null) {
-    if (!import.meta.env.PROD) {
-      console.warn("`maxWidthOrHeight` is ignored when `widthOrHeight` is set");
-    }
-    cfg.maxWidthOrHeight = undefined;
-  }
-
-  if (
-    (cfg.x != null || cfg.y != null) &&
-    (cfg.fit === "contain" ||
-      cfg.maxWidthOrHeight != null ||
-      cfg.widthOrHeight != null)
-  ) {
-    if (!import.meta.env.PROD) {
-      console.warn(
-        '`x`/`y` are ignored when the content is scaled to fit (`fit: "contain"`, `maxWidthOrHeight`, or `widthOrHeight`)',
-      );
-    }
-    cfg.x = undefined;
-    cfg.y = undefined;
-  }
-
-  // value used to scale the canvas context. By default, we use this to
-  // make the canvas fit into the frame (e.g. for `cfg.fit` set to `contain`).
-  // If `cfg.scale` is set, we multiply the resulting canvasScale by it to
-  // scale the output further.
-  let exportScale = 1;
-
-  // variables for original content bounding box
-  const [origX, origY, origWidth, origHeight] = bounds;
-  // variables for target bounding box
-  let [x, y, width, height] = bounds;
-
-  x = cfg.x ?? x;
-  y = cfg.y ?? y;
-  width = cfg.width ?? width;
-  height = cfg.height ?? height;
+  let frameWidth = cfg.width ?? contentWidth;
+  let frameHeight = cfg.height ?? contentHeight;
 
   // clamp against the target being fitted into (not the content: a flat
   // content axis mustn't zero the padding), before deriving from it
-  if (cfg.widthOrHeight != null) {
-    cfg.padding = clampPadding(cfg.padding, [cfg.widthOrHeight]);
-  } else if (cfg.maxWidthOrHeight != null) {
-    cfg.padding = clampPadding(cfg.padding, [cfg.maxWidthOrHeight]);
+  let { padding } = cfg;
+  if (limit != null) {
+    padding = clampPadding(padding, [limit]);
   } else if (cfg.fit === "contain") {
-    cfg.padding = clampPadding(
-      cfg.padding,
+    padding = clampPadding(
+      padding,
       cfg.width != null || cfg.height != null
         ? [cfg.width, cfg.height].filter((size): size is number => size != null)
-        : [width, height],
+        : [frameWidth, frameHeight],
     );
   }
 
   // with `contain`, derive a missing `width`/`height` from the content's
   // aspect ratio (keeping the padding the same on all sides)
   if (cfg.fit === "contain") {
-    if (cfg.width != null && cfg.height == null && origWidth > 0) {
-      height =
-        ((cfg.width - cfg.padding * 2) * origHeight) / origWidth +
-        cfg.padding * 2;
-    } else if (cfg.height != null && cfg.width == null && origHeight > 0) {
-      width =
-        ((cfg.height - cfg.padding * 2) * origWidth) / origHeight +
-        cfg.padding * 2;
+    if (cfg.width != null && cfg.height == null && contentWidth > 0) {
+      frameHeight =
+        ((cfg.width - padding * 2) * contentHeight) / contentWidth +
+        padding * 2;
+    } else if (cfg.height != null && cfg.width == null && contentHeight > 0) {
+      frameWidth =
+        ((cfg.height - padding * 2) * contentWidth) / contentHeight +
+        padding * 2;
     }
   }
 
-  if (cfg.maxWidthOrHeight != null || cfg.widthOrHeight != null) {
-    if (cfg.padding) {
-      if (cfg.maxWidthOrHeight != null) {
-        cfg.maxWidthOrHeight -= cfg.padding * 2;
-      } else if (cfg.widthOrHeight != null) {
-        cfg.widthOrHeight -= cfg.padding * 2;
-      }
-    }
+  // 2. the scale which fits the content into the frame, and the frame's size
+  //    without the padding at that scale
+  // ---------------------------------------------------------------------------
 
-    const max = Math.max(width, height);
-    if (cfg.widthOrHeight != null) {
-      // calculate by how much do we need to scale the canvas to fit into the
-      // target dimension (e.g. target: max 50px, actual: 70x100px => scale: 0.5)
-      exportScale = cfg.widthOrHeight / max;
-    } else if (cfg.maxWidthOrHeight != null) {
-      exportScale = cfg.maxWidthOrHeight < max ? cfg.maxWidthOrHeight / max : 1;
-    }
+  let fitScale = 1;
+  let innerWidth = frameWidth;
+  let innerHeight = frameHeight;
 
-    width *= exportScale;
-    height *= exportScale;
+  if (limit != null) {
+    const target = limit - padding * 2;
+    const longestSide = Math.max(frameWidth, frameHeight);
+    // `widthOrHeight` scales both up and down, `maxWidthOrHeight` only down
+    // (e.g. target: 50px, actual: 70x100px => scale: 0.5)
+    if (exactLimit != null || target < longestSide) {
+      fitScale = target / longestSide;
+    }
+    innerWidth = frameWidth * fitScale;
+    innerHeight = frameHeight * fitScale;
   } else if (cfg.fit === "contain") {
-    width -= cfg.padding * 2;
-    height -= cfg.padding * 2;
+    innerWidth = frameWidth - padding * 2;
+    innerHeight = frameHeight - padding * 2;
 
-    // scale the orig canvas to fit in the target region (a content axis of
-    // zero extent, e.g. a horizontal line's height, doesn't constrain it)
-    exportScale = Math.min(
-      origWidth > 0 ? width / origWidth : Infinity,
-      origHeight > 0 ? height / origHeight : Infinity,
+    // a content axis of zero extent, e.g. a horizontal line's height, doesn't
+    // constrain the scale
+    fitScale = Math.min(
+      contentWidth > 0 ? innerWidth / contentWidth : Infinity,
+      contentHeight > 0 ? innerHeight / contentHeight : Infinity,
     );
-    if (!Number.isFinite(exportScale)) {
-      exportScale = 1;
+    if (!Number.isFinite(fitScale)) {
+      fitScale = 1;
     }
   }
 
-  x = cfg.x ?? origX;
-  y = cfg.y ?? origY;
+  // 3. the position of the frame in the scene
+  // ---------------------------------------------------------------------------
 
-  // if we switch to "content" coords, we need to offset cfg-supplied
-  // coords by the x/y of content bounding box
-  if (cfg.origin === "content") {
-    if (cfg.x != null) {
-      x += origX;
-    }
-    if (cfg.y != null) {
-      y += origY;
-    }
-  }
+  // Center the content in the frame, only on the axes not pinned by `x`/`y`,
+  // so that a region gets padding on all sides. The frame's size is divided
+  // by the scale to get scene units.
+  const centered = cfg.position === "center";
+  const unpinnedX = centered
+    ? contentX - (innerWidth / fitScale / 2 - contentWidth / 2)
+    : contentX;
+  const unpinnedY = centered
+    ? contentY - (innerHeight / fitScale / 2 - contentHeight / 2)
+    : contentY;
 
-  // Centering the content to the frame.
-  // We divide width/height by canvasScale so that we calculate in the original
-  // aspect ratio dimensions.
-  // Only on the axes not pinned by `x`/`y`, so that a region gets padding on
-  // all sides.
-  if (cfg.position === "center") {
-    if (cfg.x == null) {
-      x -= width / exportScale / 2 - origWidth / 2;
-    }
-    if (cfg.y == null) {
-      y -= height / exportScale / 2 - origHeight / 2;
-    }
-  }
+  // supplied "content" coordinates are relative to the content's corner
+  const [originX, originY] =
+    cfg.origin === "content" ? [contentX, contentY] : [0, 0];
 
-  // rescale padding based on current canvasScale factor so that the resulting
-  // padding is kept the same as supplied by user (with the exception of
-  // `cfg.scale` being set, which also scales the padding)
-  const normalizedPadding = cfg.padding / exportScale;
+  // 4. the output size
+  // ---------------------------------------------------------------------------
 
   // a `scale` function sizes the export by its dimensions at scale 1
   const scale =
     typeof cfg.scale === "function"
-      ? cfg.scale(width + cfg.padding * 2, height + cfg.padding * 2)
-      : cfg.scale ?? 1;
-
-  // scale the whole frame by `scale` (on top of whatever canvasScale we
-  // calculated above)
-  exportScale *= scale;
-
-  width *= scale;
-  height *= scale;
-
-  const exportWidth = width + cfg.padding * 2 * scale;
-  const exportHeight = height + cfg.padding * 2 * scale;
+      ? cfg.scale(innerWidth + padding * 2, innerHeight + padding * 2)
+      : cfg.scale;
 
   return {
-    x,
-    y,
-    contentWidth: width,
-    contentHeight: height,
-    exportWidth,
-    exportHeight,
-    exportScale,
-    normalizedPadding,
+    x: cfg.x != null ? cfg.x + originX : unpinnedX,
+    y: cfg.y != null ? cfg.y + originY : unpinnedY,
+    contentWidth: innerWidth * scale,
+    contentHeight: innerHeight * scale,
+    exportWidth: getPaddedSize(innerWidth, padding, scale),
+    exportHeight: getPaddedSize(innerHeight, padding, scale),
+    exportScale: fitScale * scale,
+    // in scene units, so that the padding in the output is as supplied (only
+    // `scale` scales it)
+    normalizedPadding: padding / fitScale,
   };
 };

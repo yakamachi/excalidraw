@@ -80,7 +80,7 @@ import {
   copyToClipboard,
 } from "../clipboard";
 
-import { getExportLayout } from "./exportLayout";
+import { getExportLayout, getPaddedSize, toCanvasSize } from "./exportLayout";
 import { isPngSizeSupported, renderTiledPng, shouldTilePng } from "./tiledPng";
 
 import type { FontResolvers } from "../fonts";
@@ -444,12 +444,9 @@ const configExportDimension = async ({
   /** measures what the export adds (frame labels) */
   renderEnvironment: RenderEnvironment;
 }) => {
-  // clone (widened, as the size options get normalized below)
-  const cfg: ExportSceneBaseConfig & ExportSizeOptions = Object.assign(
-    {},
-    config,
-  );
-
+  // clone, so that changes made while the fonts load don't affect the export
+  // (widened, as the size options are mutually exclusive in the public type)
+  const cfg: ExportSceneBaseConfig & ExportSizeOptions = { ...config };
   const { exportingFrame } = cfg;
 
   // exports never record resolution failures - a transient one must not mark
@@ -531,10 +528,6 @@ const configExportDimension = async ({
       renderEnvironment,
     });
 
-  if (exportingFrame) {
-    cfg.padding = 0;
-  }
-
   // ---------------------------------------------------------------------------
 
   // load font faces before continuing, by default leverages browsers' [FontFace API](https://developer.mozilla.org/en-US/docs/Web/API/FontFace)
@@ -559,10 +552,13 @@ const configExportDimension = async ({
     exportHeight,
     exportScale,
     normalizedPadding,
-  } = getExportLayout({ bounds, options: cfg });
+  } = getExportLayout({
+    bounds,
+    options: exportingFrame ? { ...cfg, padding: 0 } : cfg,
+  });
 
   return {
-    config: cfg,
+    exportingFrame,
     // the restored & non-deleted-filtered elements — use these (not
     // `data.elements`) for all rendering purposes
     elements,
@@ -595,7 +591,7 @@ const prepareCanvasExport = async (
   const renderEnvironment = getExportRenderEnvironment(config?.environment);
 
   const {
-    config: cfg,
+    exportingFrame,
     elements,
     normalizedPadding,
     contentWidth: width,
@@ -659,7 +655,7 @@ const prepareCanvasExport = async (
     },
     renderConfig: {
       canvasBackgroundColor: backgroundColor,
-      clipToFrame: cfg.exportingFrame ?? null,
+      clipToFrame: exportingFrame ?? null,
       scale: exportScale,
       renderEnvironment,
       imageCache,
@@ -673,12 +669,11 @@ const prepareCanvasExport = async (
     },
   };
 
-  // Round before choosing a render target. Assigning a fractional dimension
-  // to a canvas truncates it (e.g. 28.999999999999996 loses a pixel).
+  // Round before choosing a render target.
   return {
     scene,
-    width: Math.max(1, Math.round(exportWidth)),
-    height: Math.max(1, Math.round(exportHeight)),
+    width: toCanvasSize(exportWidth),
+    height: toCanvasSize(exportHeight),
   };
 };
 
@@ -776,7 +771,7 @@ const exportToSvg = async ({
   }
 
   const {
-    config: cfg,
+    exportingFrame,
     elements,
     normalizedPadding,
     exportWidth,
@@ -850,7 +845,6 @@ const exportToSvg = async ({
   // ---------------------------------------------------------------------------
 
   const frameElements = getFrameLikeElements(elements);
-  const { exportingFrame } = cfg;
   if (
     exportingFrame &&
     !frameElements.some((frame) => frame.id === exportingFrame.id)
@@ -880,7 +874,7 @@ const exportToSvg = async ({
       rect.setAttribute("width", `${frame.width}`);
       rect.setAttribute("height", `${frame.height}`);
 
-      if (!cfg.exportingFrame) {
+      if (!exportingFrame) {
         rect.setAttribute("rx", `${FRAME_STYLE.radius}`);
         rect.setAttribute("ry", `${FRAME_STYLE.radius}`);
       }
@@ -941,9 +935,9 @@ const exportToSvg = async ({
   // when exporting a frame, clip everything drawn to it (its clip path has
   // square corners), as the export may be larger than the frame
   let elementsRoot: SVGElement = svgRoot;
-  if (cfg.exportingFrame) {
+  if (exportingFrame) {
     elementsRoot = ownerDocument.createElementNS(SVG_NS, "g");
-    elementsRoot.setAttribute("clip-path", `url(#${cfg.exportingFrame.id})`);
+    elementsRoot.setAttribute("clip-path", `url(#${exportingFrame.id})`);
     svgRoot.appendChild(elementsRoot);
   }
 
@@ -1123,9 +1117,8 @@ export const getExportSize = (
   { width, height, padding }: ExportContentSize,
   scale: number,
 ): { width: number; height: number } => ({
-  // same arithmetic as `prepareCanvasExport` so the rounding matches
-  width: Math.max(1, Math.round(width * scale + padding * 2 * scale)),
-  height: Math.max(1, Math.round(height * scale + padding * 2 * scale)),
+  width: toCanvasSize(getPaddedSize(width, padding, scale)),
+  height: toCanvasSize(getPaddedSize(height, padding, scale)),
 });
 
 // The system clipboard can expand a small PNG into one or more full bitmaps.
