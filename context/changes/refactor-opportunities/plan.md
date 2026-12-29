@@ -201,11 +201,11 @@ Phase 1 tests the public entry point, so the same tests stay valid after the mov
 
 #### Automated
 
-- [ ] 3.1 Full suite passes
-- [ ] 3.2 Type check passes
-- [ ] 3.3 Lint passes
-- [ ] 3.4 Formatting passes
-- [ ] 3.5 Existing tests are unedited
+- [x] 3.1 Full suite passes — 988dbe962
+- [x] 3.2 Type check passes — 988dbe962
+- [x] 3.3 Lint passes — 988dbe962
+- [x] 3.4 Formatting passes — 988dbe962
+- [x] 3.5 Existing tests are unedited — 988dbe962
 
 #### Manual
 
