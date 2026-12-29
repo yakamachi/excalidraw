@@ -108,6 +108,17 @@ describe("rules for every element", () => {
       { deleteInvisibleElements: true },
     ],
   ])("%s", checkRule);
+
+  it("a removed invisible element gets a higher version than its local copy", () => {
+    const element = saved("rectangle", { width: 0, height: 0, version: 5 });
+    expect(
+      restoreElements(
+        [element] as unknown as ExcalidrawElement[],
+        [{ ...element, version: 8 }] as unknown as ExcalidrawElement[],
+        { deleteInvisibleElements: true },
+      ),
+    ).toMatchObject([{ isDeleted: true, version: 9 }]);
+  });
 });
 
 describe("rules for fields of old formats", () => {
@@ -237,6 +248,19 @@ describe("rules for lines", () => {
         polygon: true,
       }),
       { polygon: true },
+    ],
+    [
+      "a closed line keeps its polygon setting (not a polygon)",
+      saved("line", {
+        points: [
+          [0, 0],
+          [100, 0],
+          [100, 100],
+          [0, 0],
+        ],
+        polygon: false,
+      }),
+      { polygon: false },
     ],
   ])("%s", checkRule);
 
@@ -417,6 +441,13 @@ describe("rules for arrows", () => {
       { fixedSegments: null },
     ],
     [
+      "fixed segments need at least 4 points (kept with 4)",
+      elbowArrow({
+        fixedSegments: [{ index: 2, start: [0, 50], end: [100, 50] }],
+      }),
+      { fixedSegments: [{ index: 2, start: [0, 50], end: [100, 50] }] },
+    ],
+    [
       "an elbow arrow keeps startIsSpecial",
       elbowArrow({ startIsSpecial: true }),
       { startIsSpecial: true },
@@ -453,33 +484,64 @@ describe("rules for arrows", () => {
     ).toMatchObject({ [missing]: null, [existing]: link() });
   });
 
-  it("an arrow link in the old format is converted", () => {
-    // the arrow starts inside the shape, 1/4 from its left and 3/4 from its top
-    const restored = restoreLinked("arrow", [
-      saved("rectangle", {
-        id: "shape",
-        width: 100,
-        height: 100,
-        // the link is converted before the shape gets its default values
-        angle: 0,
-        strokeWidth: 2,
-      }),
-      arrow({
-        id: "arrow",
-        index: "a1",
+  describe("an arrow link in the old format is converted", () => {
+    const shape = saved("rectangle", {
+      id: "shape",
+      width: 100,
+      height: 100,
+      // the link is converted before the shape gets its default values
+      angle: 0,
+      strokeWidth: 2,
+    });
+    const oldLink = { elementId: "shape", focus: 0, gap: 1 };
+    const restoreArrow = (props: SavedElement) =>
+      restoreLinked("arrow", [
+        shape,
+        arrow({ id: "arrow", index: "a1", y: 75, ...props }),
+      ]) as ExcalidrawArrowElement;
+
+    // inside the shape, 1/4 from its left and 3/4 from its top
+    const expectInside = (binding: ExcalidrawArrowElement["startBinding"]) => {
+      expect(binding).toMatchObject({ elementId: "shape", mode: "inside" });
+      expect(binding?.fixedPoint[0]).toBeCloseTo(0.25);
+      expect(binding?.fixedPoint[1]).toBeCloseTo(0.75);
+    };
+
+    it("when the arrow starts inside the shape", () => {
+      const { startBinding } = restoreArrow({
         x: 25,
-        y: 75,
         points: [
           [0, 0],
           [300, 0],
         ],
-        startBinding: { elementId: "shape", focus: 0, gap: 1 },
-      }),
-    ]);
-    const { startBinding } = restored as ExcalidrawArrowElement;
-    expect(startBinding).toMatchObject({ elementId: "shape", mode: "inside" });
-    expect(startBinding?.fixedPoint[0]).toBeCloseTo(0.25);
-    expect(startBinding?.fixedPoint[1]).toBeCloseTo(0.75);
+        startBinding: oldLink,
+      });
+      expectInside(startBinding);
+    });
+
+    it("when the arrow ends inside the shape", () => {
+      const { endBinding } = restoreArrow({
+        x: 325,
+        points: [
+          [0, 0],
+          [-300, 0],
+        ],
+        endBinding: oldLink,
+      });
+      expectInside(endBinding);
+    });
+
+    it("when the arrow starts outside the shape", () => {
+      const { startBinding } = restoreArrow({
+        x: 105,
+        points: [
+          [0, 0],
+          [300, 0],
+        ],
+        startBinding: oldLink,
+      });
+      expect(startBinding).toMatchObject({ elementId: "shape", mode: "orbit" });
+    });
   });
 
   it("an unlinked elbow arrow with invalid points is rebuilt", () => {
@@ -601,7 +663,7 @@ describe("rules for app settings", () => {
     ],
     [
       "an unknown old stroke width gets the default",
-      { currentItemStrokeWidth: 3.7 },
+      { currentItemStrokeWidth: 3.7, currentItemStrokeWidthKey: "bold" },
       { currentItemStrokeWidthKey: DEFAULT_ELEMENT_STROKE_WIDTH_KEY },
     ],
   ])("%s", (_rule, appState, expected) => {
@@ -678,7 +740,7 @@ describe("one drawing with everything", () => {
       height: 100,
       angle: 0.5,
       frameId: "frame",
-      // the label is only known to the label itself
+      // the link to the text label is stored only on the label
       boundElements: [{ type: "arrow", id: "arrow" }],
     }),
     saved("arrow", {
@@ -715,7 +777,9 @@ describe("one drawing with everything", () => {
       y: 300,
       width: 200,
       height: 200,
-      boundElements: [{ type: "text", id: "noteLabel" }],
+      // doesn't know its label yet, so the link has to be repaired before the
+      // note and its label are fitted together
+      boundElements: [],
     }),
     saved("ellipse", { id: "lost", index: "a5", frameId: "missing" }),
     label({ id: "noteLabel", index: "a6", containerId: "note" }),
@@ -757,18 +821,22 @@ describe("one drawing with everything", () => {
         baseHeight: 200,
         boundElements: [{ type: "text", id: "noteLabel" }],
       },
-      noteLabel: { containerId: "note", angle: 0, baseFontSize: 20 },
+      noteLabel: {
+        containerId: "note",
+        angle: 0,
+        baseFontSize: 20,
+        height: 25,
+      },
       lost: { frameId: null },
     });
     expect(restored.some(({ isDeleted }) => isDeleted)).toBe(false);
   });
 
   it("stays the same when it is repaired again", () => {
-    const values = (elements: readonly ExcalidrawElement[]) =>
-      elements.map(({ version, versionNonce, updated, ...element }) => element);
     const once = restoreElements(drawing, null, opts);
     // copied, because the repair may change the elements it gets
-    const before = structuredClone(values(once));
-    expect(values(restoreElements(once, null, opts))).toEqual(before);
+    const before = structuredClone(once);
+    // versions included: collaboration would send every raised one to others
+    expect(restoreElements(once, null, opts)).toEqual(before);
   });
 });

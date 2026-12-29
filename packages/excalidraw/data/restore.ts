@@ -4,6 +4,8 @@ import type { BinaryFiles } from "../types";
 
 import type { RestoredAppState } from "./restore/appState";
 
+// Entry file for ./restore/*. Don't add ./restore/index.ts: it'd be unclear
+// whether "./restore" means this file or the folder.
 export {
   AllowedExcalidrawActiveTools,
   restoreAppState,
