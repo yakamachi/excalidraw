@@ -60,7 +60,7 @@ Other callers of `exportScene`: library publishing and thumbnails, chart paste, 
 
 ### D1. One function, several jobs (evidence)
 
-`configExportDimension` (`export.ts:578-896`) registers and loads fonts, restores elements and app state, resolves theme and background, prepares frames, and computes size and position. The arithmetic from about `:680` to `:872` depends only on the config, the content bounds and an optional `scale` callback, except for font loading at `:732-737` and two development warnings. It is async only because of the fonts, so size rules can only be tested through a full export.
+`configExportDimension` (`export.ts:578-895` (report: 578-896)) registers and loads fonts, restores elements and app state, resolves theme and background, prepares frames, and computes size and position. The arithmetic from about `:680` to `:872` depends only on the config, the content bounds and an optional `scale` callback, except for font loading at `:732-737` and two development warnings. It is async only because of the fonts, so size rules can only be tested through a full export.
 
 ### D2. Config mutated while it is read (evidence)
 
@@ -119,4 +119,4 @@ The preview-versus-export size check uses whole-number sizes. Fractional content
 
 - Is upstream still changing the export API? The PR says so, which raises merge conflict risk for anything proposed upstream. A fork-only refactor is not affected.
 - Is the SVG rounding difference (D7) intended?
-- Does `widthOrHeight` behave correctly today? No test in the inspected files says.
+- Answered in `refactor-opportunities`: `widthOrHeight` and `origin: "content"` behave as documented in the cases probed.
