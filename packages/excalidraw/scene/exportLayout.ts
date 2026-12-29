@@ -287,8 +287,9 @@ export const getExportLayout = ({
     const target = limit - padding * 2;
     const longestSide = Math.max(frameWidth, frameHeight);
     // `widthOrHeight` scales both up and down, `maxWidthOrHeight` only down
-    // (e.g. target: 50px, actual: 70x100px => scale: 0.5)
-    if (exactLimit != null || target < longestSide) {
+    // (e.g. target: 50px, actual: 70x100px => scale: 0.5). Content without a
+    // size (an empty scene) can't be scaled to one.
+    if (longestSide > 0 && (exactLimit != null || target < longestSide)) {
       fitScale = target / longestSide;
     }
     innerWidth = frameWidth * fitScale;

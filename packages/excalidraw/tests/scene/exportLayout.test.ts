@@ -189,6 +189,24 @@ describe("getExportLayout", () => {
     expect([layout.exportWidth, layout.exportHeight]).toEqual([100, 100]);
   });
 
+  it.each([{ widthOrHeight: 300 }, { maxWidthOrHeight: 300 }])(
+    "keeps only the padding for content without a size: %o",
+    (options) => {
+      const layout = getExportLayout({ bounds: [0, 0, 0, 0], options });
+      expect(layout.exportScale).toBe(1);
+      expect([layout.exportWidth, layout.exportHeight]).toEqual([20, 20]);
+    },
+  );
+
+  it("exports an empty scene with `widthOrHeight` to a usable canvas", async () => {
+    const canvas = await exportScene({
+      type: "canvas",
+      data: { elements: [] },
+      config: { widthOrHeight: 300 },
+    });
+    expect([canvas.width, canvas.height]).toEqual([20, 20]);
+  });
+
   it("doesn't modify the options", () => {
     const options = Object.freeze({ widthOrHeight: 300, padding: 10 });
     expect(() => getExportLayout({ bounds, options })).not.toThrow();
