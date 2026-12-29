@@ -1,0 +1,339 @@
+[
+  {
+    "id": "oversize-height",
+    "phase": 1,
+    "rule": "a line that is only too tall is also removed",
+    "edits": [["<= MAX_LINEAR_PX && element.height <= MAX_LINEAR_PX", "<= MAX_LINEAR_PX"]]
+  },
+  {
+    "id": "pressure-default",
+    "phase": 1,
+    "rule": "an invalid pen pressure becomes 0.5",
+    "edits": [["isFiniteNumber(pressure) ? pressure : 0.5", "isFiniteNumber(pressure) ? pressure : 0"]]
+  },
+  {
+    "id": "freedraw-no-points",
+    "phase": 1,
+    "rule": "a pen stroke without points becomes an empty stroke",
+    "edits": [["return {\n      points: [],\n      pressures: [],\n    };", "throw new Error('x');"]]
+  },
+  {
+    "id": "isDeleted-default",
+    "phase": 1,
+    "rule": "a missing isDeleted becomes false",
+    "edits": [["isDeleted: element.isDeleted ?? false", "isDeleted: element.isDeleted"]]
+  },
+  {
+    "id": "id-default",
+    "phase": 1,
+    "rule": "a missing id gets a new one",
+    "edits": [["id: element.id || randomId()", "id: element.id"]]
+  },
+  {
+    "id": "opacity-zero",
+    "phase": 1,
+    "rule": "opacity 0 is kept",
+    "edits": [["element.opacity == null ?", "!element.opacity ?"]]
+  },
+  {
+    "id": "angle-default",
+    "phase": 1,
+    "rule": "a missing angle becomes 0",
+    "edits": [["element.angle || (0 as Radians)", "element.angle"]]
+  },
+  {
+    "id": "strokeWidth-default",
+    "phase": 1,
+    "rule": "a missing stroke width gets the default",
+    "edits": [["element.strokeWidth || DEFAULT_ELEMENT_PROPS.strokeWidth", "element.strokeWidth"]]
+  },
+  {
+    "id": "roughness-zero",
+    "phase": 1,
+    "rule": "roughness 0 is kept",
+    "edits": [["element.roughness ??", "element.roughness ||"]]
+  },
+  {
+    "id": "negative-size",
+    "phase": 1,
+    "rule": "a negative size is turned into a positive one",
+    "edits": [["...getNormalizedDimensions(base),", ""]]
+  },
+  {
+    "id": "strip-sharpness",
+    "phase": 1,
+    "rule": "the old strokeSharpness field is removed",
+    "edits": [["delete ret.strokeSharpness;", ""]]
+  },
+  {
+    "id": "strip-boundElementIds",
+    "phase": 1,
+    "rule": "the old boundElementIds field is removed",
+    "edits": [["delete ret.boundElementIds;", ""]]
+  },
+  {
+    "id": "strip-rawText",
+    "phase": 1,
+    "rule": "the old rawText field is removed",
+    "edits": [["delete (element as any).rawText;", ""]]
+  },
+  {
+    "id": "autoResize-default",
+    "phase": 1,
+    "rule": "a missing autoResize becomes true",
+    "edits": [["element.autoResize ?? true", "element.autoResize"]]
+  },
+  {
+    "id": "labelPosition-clamp",
+    "phase": 1,
+    "rule": "a label position is kept between 0 and 1",
+    "edits": [["clamp(element.labelPosition, 0, 1)", "element.labelPosition"]]
+  },
+  {
+    "id": "originalText-default",
+    "phase": 1,
+    "rule": "a missing originalText is filled from text",
+    "edits": [["element.originalText || text", "element.originalText"]]
+  },
+  {
+    "id": "originalText-kept",
+    "phase": 1,
+    "rule": "an existing originalText is kept",
+    "edits": [["element.originalText || text", "text"]]
+  },
+  {
+    "id": "textAlign-default",
+    "phase": 1,
+    "rule": "a missing text alignment gets the default",
+    "edits": [["element.textAlign || DEFAULT_TEXT_ALIGN", "element.textAlign"]]
+  },
+  {
+    "id": "image-status",
+    "phase": 1,
+    "rule": "a missing image status becomes pending",
+    "edits": [["element.status || \"pending\"", "element.status"]]
+  },
+  {
+    "id": "image-scale",
+    "phase": 1,
+    "rule": "a missing image scale becomes [1, 1]",
+    "edits": [["element.scale || [1, 1]", "element.scale"]]
+  },
+  {
+    "id": "line-bindings",
+    "phase": 1,
+    "rule": "a line never has arrow links",
+    "edits": [["startBinding: null,\n        endBinding: null,", "startBinding: element.startBinding as any, endBinding: element.endBinding as any,"]]
+  },
+  {
+    "id": "ellipse-arc",
+    "phase": 1,
+    "rule": "an invalid ellipse arc is cleaned up",
+    "edits": [["arc: normalizeEllipseArc(element.arc)", "arc: element.arc"]]
+  },
+  {
+    "id": "sticky-height",
+    "phase": 1,
+    "rule": "a valid sticky note without base height uses its height and keeps its version",
+    "edits": [["maxHeight ??\n            element.height", "maxHeight as any"]]
+  },
+  {
+    "id": "bump-invisible",
+    "phase": 1,
+    "rule": "a removed invisible element gets a higher version",
+    "edits": [["migratedElement = bumpVersion(migratedElement, localElement?.version);", ""]]
+  },
+  {
+    "id": "sticky-max-height",
+    "phase": 1,
+    "rule": "the old sticky note maxHeight becomes base height",
+    "edits": [["(element as typeof element & { maxHeight?: number }).maxHeight ??", ""]]
+  },
+  {
+    "id": "bound-element-ids",
+    "phase": 1,
+    "rule": "the old boundElementIds become bound elements",
+    "edits": [["boundElements: element.boundElementIds\n", "boundElements: (undefined as any)\n"]]
+  },
+  {
+    "id": "stroke-sharpness",
+    "phase": 1,
+    "rule": "the old round strokeSharpness becomes roundness",
+    "edits": [["element.strokeSharpness === \"round\"", "false"]]
+  },
+  {
+    "id": "line-polygon",
+    "phase": 1,
+    "rule": "a closed line keeps its polygon setting",
+    "edits": [["element.polygon ?? false", "false"]]
+  },
+  {
+    "id": "image-crop",
+    "phase": 1,
+    "rule": "an image keeps its crop",
+    "edits": [["crop: element.crop ?? null", "crop: null"]]
+  },
+  {
+    "id": "frame-name",
+    "phase": 1,
+    "rule": "a frame keeps its name",
+    "edits": [["name: element.name ?? null", "name: null"]]
+  },
+  {
+    "id": "elbow-mode-default",
+    "phase": 2,
+    "rule": "an elbow arrow link without a mode gets orbit",
+    "edits": [["mode: binding.mode || \"orbit\"", "mode: binding.mode"]]
+  },
+  {
+    "id": "elbow-fixedpoint",
+    "phase": 2,
+    "rule": "an elbow arrow link point is normalized",
+    "edits": [["fixedPoint: normalizeFixedPoint(binding.fixedPoint),\n        mode", "fixedPoint: binding.fixedPoint,\n        mode"]]
+  },
+  {
+    "id": "v2-no-elementid",
+    "phase": 2,
+    "rule": "an arrow link without a target id is removed",
+    "edits": [["if (binding.elementId) {", "if (true) {"]]
+  },
+  {
+    "id": "v2-fixedpoint",
+    "phase": 2,
+    "rule": "an arrow link point is normalized",
+    "edits": [["fixedPoint: normalizeFixedPoint(binding.fixedPoint),\n        } as", "fixedPoint: binding.fixedPoint,\n        } as"]]
+  },
+  {
+    "id": "arrow-normalize",
+    "phase": 2,
+    "rule": "arrow points are shifted to start at 0,0",
+    "edits": [["...LinearElementEditor.getNormalizeElementPointsAndCoords(\n          restoredElement,\n        ),", ""]]
+  },
+  {
+    "id": "fixedSegments",
+    "phase": 2,
+    "rule": "fixed segments need at least 4 points",
+    "edits": [["&& base.points.length >= 4", ""]]
+  },
+  {
+    "id": "special-start",
+    "phase": 2,
+    "rule": "an elbow arrow keeps startIsSpecial",
+    "edits": [["startIsSpecial: element.startIsSpecial", "startIsSpecial: null"]]
+  },
+  {
+    "id": "special-end",
+    "phase": 2,
+    "rule": "an elbow arrow keeps endIsSpecial",
+    "edits": [["endIsSpecial: element.endIsSpecial", "endIsSpecial: null"]]
+  },
+  {
+    "id": "container-dedupe",
+    "phase": 2,
+    "rule": "a label listed twice is kept once",
+    "edits": [["boundElement && !boundIds.has(binding.id)", "boundElement"]]
+  },
+  {
+    "id": "label-angle",
+    "phase": 2,
+    "rule": "a label takes the angle of its container",
+    "edits": [["isArrowElement(container) ? 0 : container?.angle ?? 0", "boundElement.angle"]]
+  },
+  {
+    "id": "refresh-text",
+    "phase": 2,
+    "rule": "text size is measured again when asked",
+    "edits": [["refreshTextDimensions(\n          element,\n          getContainerElement(element, restoredElementsMap),\n          restoredElementsMap,\n        ),", "{},"]]
+  },
+  {
+    "id": "tool-locked",
+    "phase": 2,
+    "rule": "the tool lock is kept",
+    "edits": [["nextAppState.activeTool.locked ?? false", "false"]]
+  },
+  {
+    "id": "tool-last",
+    "phase": 2,
+    "rule": "the last active tool is cleared",
+    "edits": [["lastActiveTool: null,", ""]]
+  },
+  {
+    "id": "gridSize",
+    "phase": 2,
+    "rule": "a saved grid size is kept",
+    "edits": [["isFiniteNumber(appState.gridSize) ? appState.gridSize : DEFAULT_GRID_SIZE", "DEFAULT_GRID_SIZE"]]
+  },
+  {
+    "id": "gridStep",
+    "phase": 2,
+    "rule": "a saved grid step is kept",
+    "edits": [["isFiniteNumber(appState.gridStep) ? appState.gridStep : DEFAULT_GRID_STEP", "DEFAULT_GRID_STEP"]]
+  },
+  {
+    "id": "editingFrame",
+    "phase": 2,
+    "rule": "an open frame edit is cleared",
+    "edits": [["editingFrame: null,", ""]]
+  },
+  {
+    "id": "legacy-strokewidth-unknown",
+    "phase": 2,
+    "rule": "an unknown old stroke width gets the default",
+    "edits": [["getStrokeWidthKey((appState as any).currentItemStrokeWidth) ??\n      defaultAppState.currentItemStrokeWidthKey", "getStrokeWidthKey((appState as any).currentItemStrokeWidth)!"]]
+  },
+  {
+    "id": "lib-id",
+    "phase": 2,
+    "rule": "a library item without id gets one",
+    "edits": [["id: _item.id || randomId()", "id: _item.id as any"]]
+  },
+  {
+    "id": "lib-status",
+    "phase": 2,
+    "rule": "a library item without status gets the default",
+    "edits": [["status: _item.status || defaultStatus", "status: _item.status as any"]]
+  },
+  {
+    "id": "lib-empty",
+    "phase": 2,
+    "rule": "a library item with nothing left is dropped",
+    "edits": [["elements.length ? { ...libraryItem, elements } : null", "({ ...libraryItem, elements })"]]
+  },
+  {
+    "id": "missing-frame",
+    "phase": 2,
+    "rule": "an element whose frame does not exist leaves the frame",
+    "edits": [["if (!containingFrame) {", "if (false) {"]]
+  },
+  {
+    "id": "missing-start-target",
+    "phase": 2,
+    "rule": "an arrow start link to an element that does not exist is removed",
+    "edits": [["(!restoredElementsMap.has(element.startBinding.elementId) ||\n          ", "("]]
+  },
+  {
+    "id": "missing-end-target",
+    "phase": 2,
+    "rule": "an arrow end link to an element that does not exist is removed",
+    "edits": [["(!restoredElementsMap.has(element.endBinding.elementId) ||\n          ", "("]]
+  },
+  {
+    "id": "arrow-link-v1",
+    "phase": 2,
+    "rule": "an arrow link in the old format is converted",
+    "edits": [["if (boundElement && elementsMap) {", "if (false) {"]]
+  },
+  {
+    "id": "invalid-elbow",
+    "phase": 2,
+    "rule": "an unlinked elbow arrow with invalid points is rebuilt",
+    "edits": [["!validateElbowPoints(element.points)", "false"]]
+  },
+  {
+    "id": "self-bound-elbow",
+    "phase": 2,
+    "rule": "a broken elbow arrow linked twice to the same element is rebuilt",
+    "edits": [["element.startBinding.elementId === element.endBinding.elementId &&", "false &&"]],
+    "unreachable": "such an arrow is larger than 75,000 px, so handleOversizedLinearElements replaces it first"
+  }
+]
