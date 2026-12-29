@@ -1,7 +1,7 @@
 ---
 change_id: refactor-opportunities
 title: Rank the refactoring options for opening a saved drawing
-status: implementing
+status: implemented
 created: 2026-12-29
 updated: 2026-12-29
 archived_at: null
@@ -42,3 +42,8 @@ The review found 3 warnings and 4 observations. The owner accepted all seven fix
 
 - **Rule count:** 56 known unprotected rules instead of 53, of which 55 can be tested. Two gaps are new (`originalText-kept`, `special-end`), and the rule for missing arrow targets is now two rules, start and end.
 - **Stricter checks:** a broken rule counts as noticed only if the test named after it fails. The rule check now also works after the split.
+
+## Implementation (2026-12-29)
+
+- All six phases are done, one commit each. The owner chose to continue without the first pull request, so nothing was pushed.
+- **Quirk found, not fixed:** an arrow link in the old format is converted before the linked shape gets its default values. If that shape has no saved stroke width, the arrow is linked to the middle of the shape. Fixing it would change logic, which this plan rules out.

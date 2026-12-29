@@ -475,17 +475,17 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [x] 6.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>`
-- [x] 6.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [x] 6.3 Type check passes: `npx tsc --noEmit`
-- [x] 6.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [x] 6.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'`
-- [x] 6.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files)
-- [x] 6.7 The published packages still build, with types: `pnpm build:packages`
-- [x] 6.8 All 55 reachable rules are still noticed after the split: `node context/changes/refactor-opportunities/check-rules.mjs`
+- [x] 6.1 Every declaration and every name exported by `restore.ts` is the same as before the moves: `node context/changes/refactor-opportunities/check-moves.cjs <base>` — 5b43121ed
+- [x] 6.2 Full suite passes: `npx vitest run --exclude '.claude/**'` — 5b43121ed
+- [x] 6.3 Type check passes: `npx tsc --noEmit` — 5b43121ed
+- [x] 6.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data` — 5b43121ed
+- [x] 6.5 No saved snapshot changed: `git diff --exit-code <base> -- '*.snap'` — 5b43121ed
+- [x] 6.6 Only files under `packages/excalidraw/data/restore.ts` and `packages/excalidraw/data/restore/` changed in `packages/` and `excalidraw-app/`: `git diff --stat <base> -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` (new files) — 5b43121ed
+- [x] 6.7 The published packages still build, with types: `pnpm build:packages` — 5b43121ed
+- [x] 6.8 All 55 reachable rules are still noticed after the split: `node context/changes/refactor-opportunities/check-rules.mjs` — 5b43121ed
 
 #### Manual
 
-- [x] 6.9 In the running app (`pnpm start`), a drawing with shapes, a label, a linked arrow, a sticky note and an image looks the same after a page reload
-- [x] 6.10 The same drawing saved to a file and opened again looks the same
-- [x] 6.11 A library item can be added, and is still there after a reload
+- [x] 6.9 In the running app (`pnpm start`), a drawing with shapes, a label, a linked arrow, a sticky note and an image looks the same after a page reload — 5b43121ed
+- [x] 6.10 The same drawing saved to a file and opened again looks the same — 5b43121ed
+- [x] 6.11 A library item can be added, and is still there after a reload — 5b43121ed
