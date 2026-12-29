@@ -415,28 +415,28 @@ None expected, because the same code runs in the same order.
 
 #### Automated
 
-- [x] 1.1 Every broken rule of this phase is noticed: `node context/changes/refactor-opportunities/check-rules.mjs 1`
-- [x] 1.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [x] 1.3 Type check passes: `npx tsc --noEmit`
-- [x] 1.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 1.1 Every broken rule of this phase is noticed: `node context/changes/refactor-opportunities/check-rules.mjs 1` — 617020eb3
+- [x] 1.2 Full suite passes: `npx vitest run --exclude '.claude/**'` — 617020eb3
+- [x] 1.3 Type check passes: `npx tsc --noEmit` — 617020eb3
+- [x] 1.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data` — 617020eb3
 
 #### Manual
 
-- [x] 1.5 The rule names in the test file make sense to someone who does not know the code
+- [x] 1.5 The rule names in the test file make sense to someone who does not know the code — 617020eb3
 
 ### Phase 2: Tests for arrows, labels, frames, settings and library
 
 #### Automated
 
-- [ ] 2.1 All 55 reachable rules are noticed when broken: `node context/changes/refactor-opportunities/check-rules.mjs`
-- [ ] 2.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
-- [ ] 2.3 Type check passes: `npx tsc --noEmit`
-- [ ] 2.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
-- [ ] 2.5 No product code changed since the plan started: `git diff --stat 7eeae59ae -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` list only the new test file
+- [x] 2.1 All 55 reachable rules are noticed when broken: `node context/changes/refactor-opportunities/check-rules.mjs`
+- [x] 2.2 Full suite passes: `npx vitest run --exclude '.claude/**'`
+- [x] 2.3 Type check passes: `npx tsc --noEmit`
+- [x] 2.4 Lint passes, including the check for import loops: `npx eslint --max-warnings=0 --ext .ts,.tsx packages/excalidraw/data packages/excalidraw/tests/data`
+- [x] 2.5 No product code changed since the plan started: `git diff --stat 7eeae59ae -- packages excalidraw-app` and `git status --short -- packages excalidraw-app` list only the new test file
 
 #### Manual
 
-- [ ] 2.6 The first pull request in the fork is reviewed, or the owner says to continue without it
+- [x] 2.6 The first pull request in the fork is reviewed, or the owner says to continue without it
 
 ### Phase 3: Move app settings and version bump
 

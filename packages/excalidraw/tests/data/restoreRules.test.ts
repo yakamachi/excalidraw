@@ -1,10 +1,24 @@
 import { vi } from "vitest";
 
-import { DEFAULT_ELEMENT_PROPS, ROUNDNESS } from "@excalidraw/common";
+import {
+  arrayToMap,
+  DEFAULT_ELEMENT_PROPS,
+  DEFAULT_ELEMENT_STROKE_WIDTH_KEY,
+  ROUNDNESS,
+} from "@excalidraw/common";
 
-import type { ExcalidrawElement } from "@excalidraw/element/types";
+import type {
+  ExcalidrawArrowElement,
+  ExcalidrawElement,
+} from "@excalidraw/element/types";
 
-import { restoreElements } from "../../data/restore";
+import {
+  restoreAppState,
+  restoreElements,
+  restoreLibraryItems,
+} from "../../data/restore";
+
+import type { ImportedDataState } from "../../data/types";
 
 /**
  * Each test here protects one rule of the restore step and is named after it.
@@ -306,4 +320,455 @@ describe("rules for ellipses, sticky notes and frames", () => {
       { name: "My frame" },
     ],
   ])("%s", checkRule);
+});
+
+/** repairs the links between elements too, and returns the element `id` */
+const restoreLinked = (
+  id: string,
+  elements: SavedElement[],
+  opts?: Parameters<typeof restoreElements>[2],
+) => {
+  const restored = restoreElements(
+    elements as unknown as ExcalidrawElement[],
+    null,
+    { repairBindings: true, ...opts },
+  );
+  return arrayToMap(restored).get(id);
+};
+
+describe("rules for arrows", () => {
+  const link = (props: SavedElement = {}) => ({
+    elementId: "shape",
+    mode: "orbit",
+    fixedPoint: [0, 0.2],
+    ...props,
+  });
+  const arrow = (props: SavedElement = {}) =>
+    saved("arrow", {
+      points: [
+        [0, 0],
+        [100, 100],
+      ],
+      ...props,
+    });
+  const elbowArrow = (props: SavedElement = {}) =>
+    arrow({
+      elbowed: true,
+      points: [
+        [0, 0],
+        [0, 50],
+        [100, 50],
+        [100, 100],
+      ],
+      ...props,
+    });
+
+  it.each<Rule>([
+    [
+      "an elbow arrow link without a mode gets orbit",
+      elbowArrow({ startBinding: without(link(), "mode") }),
+      { startBinding: link({ mode: "orbit" }) },
+    ],
+    [
+      // exactly 0.5 would make the arrow jump between two sides
+      "an elbow arrow link point is normalized",
+      elbowArrow({ startBinding: link({ fixedPoint: [0, 0.5] }) }),
+      { startBinding: link({ fixedPoint: [0, 0.5001] }) },
+    ],
+    [
+      "an arrow link without a target id is removed",
+      arrow({ startBinding: without(link(), "elementId") }),
+      { startBinding: null },
+    ],
+    [
+      "an arrow link point is normalized",
+      arrow({ startBinding: link({ fixedPoint: [0, 0.5] }) }),
+      { startBinding: link({ fixedPoint: [0, 0.5001] }) },
+    ],
+    [
+      "arrow points are shifted to start at 0,0",
+      arrow({
+        x: 5,
+        y: 5,
+        points: [
+          [10, 20],
+          [60, 80],
+        ],
+      }),
+      {
+        x: 15,
+        y: 25,
+        points: [
+          [0, 0],
+          [50, 60],
+        ],
+      },
+    ],
+    [
+      "fixed segments need at least 4 points",
+      elbowArrow({
+        points: [
+          [0, 0],
+          [0, 100],
+          [100, 100],
+        ],
+        fixedSegments: [{ index: 1, start: [0, 0], end: [0, 100] }],
+      }),
+      { fixedSegments: null },
+    ],
+    [
+      "an elbow arrow keeps startIsSpecial",
+      elbowArrow({ startIsSpecial: true }),
+      { startIsSpecial: true },
+    ],
+    [
+      "an elbow arrow keeps endIsSpecial",
+      elbowArrow({ endIsSpecial: true }),
+      { endIsSpecial: true },
+    ],
+  ])("%s", checkRule);
+
+  it.each([
+    [
+      "an arrow start link to an element that does not exist is removed",
+      "startBinding",
+      "endBinding",
+    ],
+    [
+      "an arrow end link to an element that does not exist is removed",
+      "endBinding",
+      "startBinding",
+    ],
+  ])("%s", (_rule, missing, existing) => {
+    expect(
+      restoreLinked("arrow", [
+        saved("rectangle", { id: "shape" }),
+        arrow({
+          id: "arrow",
+          index: "a1",
+          [missing]: link({ elementId: "missing" }),
+          [existing]: link(),
+        }),
+      ]),
+    ).toMatchObject({ [missing]: null, [existing]: link() });
+  });
+
+  it("an arrow link in the old format is converted", () => {
+    // the arrow starts inside the shape, 1/4 from its left and 3/4 from its top
+    const restored = restoreLinked("arrow", [
+      saved("rectangle", {
+        id: "shape",
+        width: 100,
+        height: 100,
+        // the link is converted before the shape gets its default values
+        angle: 0,
+        strokeWidth: 2,
+      }),
+      arrow({
+        id: "arrow",
+        index: "a1",
+        x: 25,
+        y: 75,
+        points: [
+          [0, 0],
+          [300, 0],
+        ],
+        startBinding: { elementId: "shape", focus: 0, gap: 1 },
+      }),
+    ]);
+    const { startBinding } = restored as ExcalidrawArrowElement;
+    expect(startBinding).toMatchObject({ elementId: "shape", mode: "inside" });
+    expect(startBinding?.fixedPoint[0]).toBeCloseTo(0.25);
+    expect(startBinding?.fixedPoint[1]).toBeCloseTo(0.75);
+  });
+
+  it("an unlinked elbow arrow with invalid points is rebuilt", () => {
+    expect(
+      restoreLinked("arrow", [
+        elbowArrow({
+          id: "arrow",
+          // diagonal, while an elbow arrow has only straight segments
+          points: [
+            [0, 0],
+            [70, 100],
+          ],
+        }),
+      ]),
+    ).toMatchObject({
+      points: [
+        [0, 0],
+        [0, 50],
+        [70, 50],
+        [70, 100],
+      ],
+    });
+  });
+});
+
+describe("rules for labels and frames", () => {
+  it("a label listed twice is kept once", () => {
+    expect(
+      restoreLinked("shape", [
+        saved("rectangle", {
+          id: "shape",
+          boundElements: [
+            { type: "text", id: "label" },
+            { type: "text", id: "label" },
+          ],
+        }),
+        saved("text", {
+          id: "label",
+          index: "a1",
+          text: "hello",
+          containerId: "shape",
+        }),
+      ])?.boundElements,
+    ).toEqual([{ type: "text", id: "label" }]);
+  });
+
+  it("a label takes the angle of its container", () => {
+    expect(
+      restoreLinked("label", [
+        saved("rectangle", {
+          id: "shape",
+          angle: 0.5,
+          boundElements: [{ type: "text", id: "label" }],
+        }),
+        saved("text", {
+          id: "label",
+          index: "a1",
+          text: "hello",
+          angle: 0,
+          containerId: "shape",
+        }),
+      ]),
+    ).toMatchObject({ angle: 0.5 });
+  });
+
+  it("text size is measured again when asked", () => {
+    const text = saved("text", {
+      text: "hello\nworld",
+      fontSize: 20,
+      lineHeight: 1.25,
+      height: 999,
+    });
+    expect(restoreLinked("id", [text])).toMatchObject({ height: 999 });
+    // two lines of 20 * 1.25
+    expect(
+      restoreLinked("id", [text], { refreshDimensions: true }),
+    ).toMatchObject({ height: 50 });
+  });
+
+  it("an element whose frame does not exist leaves the frame", () => {
+    const elements = [
+      saved("frame", { id: "frame" }),
+      saved("rectangle", { id: "inside", index: "a1", frameId: "frame" }),
+      saved("rectangle", { id: "lost", index: "a2", frameId: "missing" }),
+    ];
+    expect(restoreLinked("inside", elements)).toMatchObject({
+      frameId: "frame",
+    });
+    expect(restoreLinked("lost", elements)).toMatchObject({ frameId: null });
+  });
+});
+
+describe("rules for app settings", () => {
+  const tool = {
+    type: "rectangle",
+    customType: null,
+    locked: true,
+    fromSelection: false,
+    lastActiveTool: { type: "text", customType: null },
+  };
+
+  it.each<[rule: string, saved: SavedElement, expected: SavedElement]>([
+    [
+      "the tool lock is kept",
+      { activeTool: tool },
+      { activeTool: { type: "rectangle", locked: true } },
+    ],
+    [
+      "the last active tool is cleared",
+      { activeTool: tool },
+      { activeTool: { type: "rectangle", lastActiveTool: null } },
+    ],
+    ["a saved grid size is kept", { gridSize: 35 }, { gridSize: 35 }],
+    ["a saved grid step is kept", { gridStep: 7 }, { gridStep: 7 }],
+    [
+      "an open frame edit is cleared",
+      { editingFrame: "frame" },
+      { editingFrame: null },
+    ],
+    [
+      "an unknown old stroke width gets the default",
+      { currentItemStrokeWidth: 3.7 },
+      { currentItemStrokeWidthKey: DEFAULT_ELEMENT_STROKE_WIDTH_KEY },
+    ],
+  ])("%s", (_rule, appState, expected) => {
+    expect(
+      restoreAppState(appState as ImportedDataState["appState"], null),
+    ).toMatchObject(expected);
+  });
+
+  it.todo("the old isSidebarDocked setting keeps the sidebar docked");
+});
+
+describe("rules for library items", () => {
+  const item = (props: SavedElement = {}) => ({
+    id: "item",
+    status: "published",
+    created: 1,
+    elements: [saved("rectangle")],
+    ...props,
+  });
+  const restoreItems = (...items: SavedElement[]) =>
+    restoreLibraryItems(
+      items as unknown as ImportedDataState["libraryItems"],
+      "unpublished",
+    );
+
+  it("a library item without id gets one", () => {
+    expect(restoreItems(without(item(), "id"))).toMatchObject([
+      { id: expect.stringMatching(/.+/) },
+    ]);
+  });
+
+  it("a library item without status gets the default", () => {
+    expect(restoreItems(without(item(), "status"), item())).toMatchObject([
+      { status: "unpublished" },
+      { status: "published" },
+    ]);
+  });
+
+  it("a library item with nothing left is dropped", () => {
+    expect(
+      restoreItems(
+        item({
+          id: "empty",
+          elements: [saved("rectangle", { isDeleted: true })],
+        }),
+        item({ id: "full" }),
+      ).map(({ id }) => id),
+    ).toEqual(["full"]);
+  });
+});
+
+describe("one drawing with everything", () => {
+  const opts = {
+    repairBindings: true,
+    refreshDimensions: true,
+    deleteInvisibleElements: true,
+  };
+  const label = (props: SavedElement) =>
+    saved("text", {
+      text: "hello",
+      originalText: "hello",
+      fontSize: 20,
+      lineHeight: 1.25,
+      height: 999,
+      ...props,
+    });
+
+  const drawing = [
+    saved("frame", { id: "frame", width: 900, height: 900 }),
+    saved("rectangle", {
+      id: "rotated",
+      index: "a1",
+      width: 200,
+      height: 100,
+      angle: 0.5,
+      frameId: "frame",
+      // the label is only known to the label itself
+      boundElements: [{ type: "arrow", id: "arrow" }],
+    }),
+    saved("arrow", {
+      id: "arrow",
+      index: "a2",
+      x: 210,
+      y: 50,
+      points: [
+        [0, 0],
+        [180, 10],
+      ],
+      startBinding: {
+        elementId: "rotated",
+        mode: "orbit",
+        fixedPoint: [1, 0.4],
+      },
+      endBinding: {
+        elementId: "diamond",
+        mode: "orbit",
+        fixedPoint: [0, 0.4],
+      },
+    }),
+    saved("diamond", {
+      id: "diamond",
+      index: "a3",
+      x: 400,
+      width: 150,
+      height: 120,
+      boundElements: [{ type: "arrow", id: "arrow" }],
+    }),
+    saved("stickynote", {
+      id: "note",
+      index: "a4",
+      y: 300,
+      width: 200,
+      height: 200,
+      boundElements: [{ type: "text", id: "noteLabel" }],
+    }),
+    saved("ellipse", { id: "lost", index: "a5", frameId: "missing" }),
+    label({ id: "noteLabel", index: "a6", containerId: "note" }),
+    label({ id: "rotatedLabel", index: "a7", containerId: "rotated" }),
+  ] as unknown as ExcalidrawElement[];
+
+  it("is repaired in the right order", () => {
+    const restored = restoreElements(drawing, null, opts);
+    // labels directly follow their containers
+    expect(restored.map(({ id }) => id)).toEqual([
+      "frame",
+      "rotated",
+      "rotatedLabel",
+      "arrow",
+      "diamond",
+      "note",
+      "noteLabel",
+      "lost",
+    ]);
+    const indices = restored.map(({ index }) => index);
+    expect(indices).toEqual([...indices].sort());
+
+    expect(Object.fromEntries(arrayToMap(restored))).toMatchObject({
+      rotated: {
+        frameId: "frame",
+        boundElements: [
+          { type: "arrow", id: "arrow" },
+          { type: "text", id: "rotatedLabel" },
+        ],
+      },
+      rotatedLabel: { containerId: "rotated", angle: 0.5, height: 25 },
+      arrow: {
+        startBinding: { elementId: "rotated", fixedPoint: [1, 0.4] },
+        endBinding: { elementId: "diamond", fixedPoint: [0, 0.4] },
+      },
+      diamond: { boundElements: [{ type: "arrow", id: "arrow" }] },
+      note: {
+        height: 200,
+        baseHeight: 200,
+        boundElements: [{ type: "text", id: "noteLabel" }],
+      },
+      noteLabel: { containerId: "note", angle: 0, baseFontSize: 20 },
+      lost: { frameId: null },
+    });
+    expect(restored.some(({ isDeleted }) => isDeleted)).toBe(false);
+  });
+
+  it("stays the same when it is repaired again", () => {
+    const values = (elements: readonly ExcalidrawElement[]) =>
+      elements.map(({ version, versionNonce, updated, ...element }) => element);
+    const once = restoreElements(drawing, null, opts);
+    // copied, because the repair may change the elements it gets
+    const before = structuredClone(values(once));
+    expect(values(restoreElements(once, null, opts))).toEqual(before);
+  });
 });
